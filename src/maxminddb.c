@@ -1054,11 +1054,7 @@ static int populate_description_metadata(MMDB_s *mmdb,
 
         member = member->next;
 
-        if (member->entry_data.type != MMDB_DATA_TYPE_UTF8_STRING) {
-            status = MMDB_INVALID_METADATA_ERROR;
-            goto cleanup;
-        }
-
+        // MMDB_get_entry_data_list() returns only string keys.
         keys[i] = metadata_key(member->entry_data.utf8_string,
                                member->entry_data.data_size);
         mmdb->metadata.description.descriptions[i]->language = mmdb_strndup(
@@ -2129,6 +2125,10 @@ static int get_entry_data_list(const MMDB_s *const mmdb,
                 if (status != MMDB_SUCCESS) {
                     DEBUG_MSG("get_entry_data_list on map key failed.");
                     return status;
+                }
+                if (list_key->entry_data.type != MMDB_DATA_TYPE_UTF8_STRING) {
+                    DEBUG_MSG("map key is not a UTF-8 string");
+                    return MMDB_INVALID_DATA_ERROR;
                 }
 
                 offset = list_key->entry_data.offset_to_next;
