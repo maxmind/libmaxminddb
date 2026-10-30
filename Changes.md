@@ -55,6 +55,12 @@
   data from the pointer.
 - `mmdblookup` no longer prints "No data was found at the lookup path you
   provided" for a lookup path that ends at a value at data section offset 0.
+- The decoder now returns `MMDB_INVALID_DATA_ERROR` for a value whose extended
+  type byte is 0 or greater than 8. Previously, it decoded a byte of 0 as a map.
+  It decoded a byte greater than 8 as a value whose `type` matches no
+  `MMDB_DATA_TYPE_*` constant. A lookup that skips such a value now fails too.
+  This also applies to the metadata, so `MMDB_open()` can now fail on a database
+  that opened before.
 
 ## 1.14.1 - 2026-09-17
 
