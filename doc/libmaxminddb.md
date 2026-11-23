@@ -176,8 +176,9 @@ The `ip_version` member should always be `4` or `6`. The
 `binary_format_major_version` should always be `2`.
 
 There is no requirement that the database metadata include languages or
-descriptions, so the `count` for these parts of the metadata can be zero. All of
-the other `MMDB_metadata_s` fields should be populated.
+descriptions, so the `count` for these parts of the metadata can be zero. When
+the `count` is zero, the `names` or `descriptions` pointer is `NULL`. All of the
+other `MMDB_metadata_s` fields should be populated.
 
 ## `MMDB_lookup_result_s`
 

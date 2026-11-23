@@ -400,6 +400,29 @@ static void test_newer_major_version(void) {
               "a value of an unknown type");
 }
 
+// The languages array in REQUIRED_METADATA_KEYS is empty.
+static void test_empty_languages(void) {
+    const char db[] = DB_PREFIX "\xE9" REQUIRED_METADATA_KEYS;
+    char filename[4096];
+    write_temp_db(db, sizeof(db) - 1, filename, sizeof(filename));
+
+    MMDB_s mmdb;
+    int status = MMDB_open(filename, MMDB_MODE_MMAP, &mmdb);
+    cmp_ok(status,
+           "==",
+           MMDB_SUCCESS,
+           "MMDB_open opens a database with an empty languages array");
+    if (status == MMDB_SUCCESS) {
+        ok(mmdb.metadata.languages.count == 0, "the languages count is 0");
+        ok(mmdb.metadata.languages.names == NULL, "the languages are NULL");
+        MMDB_close(&mmdb);
+    }
+
+    if (remove(filename) != 0) {
+        BAIL_OUT("could not remove %s", filename);
+    }
+}
+
 int main(void) {
     plan(NO_PLAN);
 
@@ -600,6 +623,7 @@ int main(void) {
 
     test_lookup_after_array_key();
     test_newer_major_version();
+    test_empty_languages();
 
     done_testing();
 }
