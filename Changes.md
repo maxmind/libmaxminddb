@@ -40,6 +40,9 @@
   and its variants, fail when such a boolean comes before the value that they
   look for. They do not follow a pointer in a value that they skip, so they do
   not check its target.
+- `MMDB_get_value()`, `MMDB_vget_value()`, and `MMDB_aget_value()` now clear
+  `entry_data` when the decode of the first value fails. Previously, `has_data`
+  could stay true after such an error.
 
 ## 1.14.1 - 2026-09-17
 
