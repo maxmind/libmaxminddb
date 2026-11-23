@@ -2,18 +2,27 @@
 
 static void test_entry_data_list(void);
 static void test_metadata_as_entry_data_list(void);
+static void test_skipped_map(void);
 static void check_entry_data_list(const char *section,
                                   size_t size,
                                   int expected_status,
                                   const char *message);
+static void check_skipped_map(const char *section,
+                              size_t size,
+                              int expected_status,
+                              const char *message);
 
 #define CHECK_ENTRY_DATA_LIST(section, status, message)                        \
     check_entry_data_list(section, sizeof(section) - 1, status, message)
+
+#define CHECK_SKIPPED_MAP(section, status, message)                            \
+    check_skipped_map(section, sizeof(section) - 1, status, message)
 
 int main(void) {
     plan(NO_PLAN);
     test_entry_data_list();
     test_metadata_as_entry_data_list();
+    test_skipped_map();
     done_testing();
 }
 
@@ -127,6 +136,93 @@ static void test_metadata_as_entry_data_list(void) {
     MMDB_free_entry_data_list(entry_data_list);
 }
 
+// Each record has the key "b" after a nested map, so a lookup of "b" skips
+// that map.
+static void test_skipped_map(void) {
+    // {"a": {"k": "x"}, "b": "z"}
+    CHECK_SKIPPED_MAP("\xE2"
+                      "\x41"
+                      "a"
+                      "\xE1"
+                      "\x41"
+                      "k"
+                      "\x41"
+                      "x"
+                      "\x41"
+                      "b"
+                      "\x41"
+                      "z",
+                      MMDB_SUCCESS,
+                      "a skipped map with a string key is accepted");
+
+    // {"a": {1: "x"}, "b": "z"}, where the key 1 is a uint16.
+    CHECK_SKIPPED_MAP("\xE2"
+                      "\x41"
+                      "a"
+                      "\xE1"
+                      "\xA1\x01"
+                      "\x41"
+                      "x"
+                      "\x41"
+                      "b"
+                      "\x41"
+                      "z",
+                      MMDB_INVALID_DATA_ERROR,
+                      "a skipped map with a uint16 key is rejected");
+
+    // {"a": {true: "x"}, "b": "z"}
+    CHECK_SKIPPED_MAP("\xE2"
+                      "\x41"
+                      "a"
+                      "\xE1"
+                      "\x01\x07"
+                      "\x41"
+                      "x"
+                      "\x41"
+                      "b"
+                      "\x41"
+                      "z",
+                      MMDB_INVALID_DATA_ERROR,
+                      "a skipped map with a boolean key is rejected");
+
+    // The skip does not follow a pointer key, so it accepts both of the next
+    // records. The key of the nested map is a pointer to offset 12, which
+    // holds the string "k".
+    CHECK_SKIPPED_MAP("\xE2"
+                      "\x41"
+                      "a"
+                      "\xE1"
+                      "\x20\x0C"
+                      "\x41"
+                      "x"
+                      "\x41"
+                      "b"
+                      "\x41"
+                      "z"
+                      "\x41"
+                      "k",
+                      MMDB_SUCCESS,
+                      "a skipped map with a pointer to a string key is "
+                      "accepted");
+
+    // As above, but offset 12 holds the uint16 1.
+    CHECK_SKIPPED_MAP("\xE2"
+                      "\x41"
+                      "a"
+                      "\xE1"
+                      "\x20\x0C"
+                      "\x41"
+                      "x"
+                      "\x41"
+                      "b"
+                      "\x41"
+                      "z"
+                      "\xA1\x01",
+                      MMDB_SUCCESS,
+                      "a skipped map with a pointer to a uint16 key is "
+                      "accepted");
+}
+
 static void check_entry_data_list(const char *section,
                                   size_t size,
                                   int expected_status,
@@ -155,5 +251,27 @@ static void check_entry_data_list(const char *section,
     }
 
     MMDB_free_entry_data_list(entry_data_list);
+    free(data);
+}
+
+// Looks up the key "b" in the record in section.
+static void check_skipped_map(const char *section,
+                              size_t size,
+                              int expected_status,
+                              const char *message) {
+    uint8_t *data = make_section(section, size);
+    MMDB_s mmdb = {.data_section = data, .data_section_size = (uint32_t)size};
+    MMDB_entry_s entry = {.mmdb = &mmdb, .offset = 0};
+    MMDB_entry_data_s entry_data;
+
+    int status = MMDB_get_value(&entry, &entry_data, "b", NULL);
+    cmp_ok(status, "==", expected_status, "status: %s", message);
+    if (expected_status == MMDB_SUCCESS && status == MMDB_SUCCESS) {
+        ok(entry_data.type == MMDB_DATA_TYPE_UTF8_STRING &&
+               entry_data.data_size == 1 && entry_data.utf8_string[0] == 'z',
+           "value: %s",
+           message);
+    }
+
     free(data);
 }
