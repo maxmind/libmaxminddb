@@ -3,6 +3,7 @@
 static void test_entry_data_list(void);
 static void test_metadata_as_entry_data_list(void);
 static void test_skipped_map(void);
+static void test_bad_data_files(void);
 static void check_entry_data_list(const char *section,
                                   size_t size,
                                   int expected_status,
@@ -11,6 +12,7 @@ static void check_skipped_map(const char *section,
                               size_t size,
                               int expected_status,
                               const char *message);
+static void check_record(const char *filename, const char *path_element);
 
 #define CHECK_ENTRY_DATA_LIST(section, status, message)                        \
     check_entry_data_list(section, sizeof(section) - 1, status, message)
@@ -23,6 +25,7 @@ int main(void) {
     test_entry_data_list();
     test_metadata_as_entry_data_list();
     test_skipped_map();
+    test_bad_data_files();
     done_testing();
 }
 
@@ -223,6 +226,26 @@ static void test_skipped_map(void) {
                       "accepted");
 }
 
+// The non-string-key databases from MaxMind-DB.
+static void test_bad_data_files(void) {
+    // The data record is {1: "test"}, where the key is a uint16.
+    check_record("libmaxminddb-non-string-map-key.mmdb", "ip");
+
+    // The data record is a map with one key, which is the bytes value "ip".
+    check_record("libmaxminddb-non-string-bytes-map-key.mmdb", "ip");
+
+    // The data record is {"map": {1: "test"}, "after": "test"}. The lookup
+    // of "after" skips the nested map.
+    check_record("libmaxminddb-non-string-nested-map-key.mmdb", "after");
+
+    // The data record is a map with one key, which is a pointer to a uint16.
+    check_record("libmaxminddb-non-string-pointer-map-key.mmdb", "ip");
+
+    // The description metadata is {1: "Test"}.
+    bad_database_open_fails("libmaxminddb-non-string-description-key.mmdb",
+                            MMDB_INVALID_DATA_ERROR);
+}
+
 static void check_entry_data_list(const char *section,
                                   size_t size,
                                   int expected_status,
@@ -274,4 +297,46 @@ static void check_skipped_map(const char *section,
     }
 
     free(data);
+}
+
+// Checks that the database opens, that a lookup finds the record, and that
+// both MMDB_get_entry_data_list() and a lookup of path_element in the record
+// return MMDB_INVALID_DATA_ERROR.
+static void check_record(const char *filename, const char *path_element) {
+    char *path = bad_database_path(filename);
+    MMDB_s mmdb;
+    int status = MMDB_open(path, MMDB_MODE_MMAP, &mmdb);
+    free(path);
+    cmp_ok(status, "==", MMDB_SUCCESS, "MMDB_open opens %s", filename);
+    if (status != MMDB_SUCCESS) {
+        return;
+    }
+
+    int gai_error, mmdb_error;
+    MMDB_lookup_result_s result =
+        MMDB_lookup_string(&mmdb, "1.1.1.1", &gai_error, &mmdb_error);
+    ok(gai_error == 0 && mmdb_error == MMDB_SUCCESS && result.found_entry,
+       "lookup found the record in %s",
+       filename);
+
+    MMDB_entry_data_list_s *entry_data_list = NULL;
+    status = MMDB_get_entry_data_list(&result.entry, &entry_data_list);
+    cmp_ok(status,
+           "==",
+           MMDB_INVALID_DATA_ERROR,
+           "MMDB_get_entry_data_list rejects the record in %s",
+           filename);
+    ok(entry_data_list == NULL, "the record list is NULL for %s", filename);
+    MMDB_free_entry_data_list(entry_data_list);
+
+    MMDB_entry_data_s entry_data;
+    status = MMDB_get_value(&result.entry, &entry_data, path_element, NULL);
+    cmp_ok(status,
+           "==",
+           MMDB_INVALID_DATA_ERROR,
+           "MMDB_get_value rejects a lookup of %s in %s",
+           path_element,
+           filename);
+
+    MMDB_close(&mmdb);
 }
