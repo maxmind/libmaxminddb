@@ -1,5 +1,14 @@
 #include "maxminddb_test_helper.h"
 
+static void check_tiny_section(const char *section,
+                               uint32_t section_size,
+                               const char *message);
+static void check_entry(const char *filename,
+                        uint32_t data_size,
+                        const char *ip,
+                        int lookup_status,
+                        int decode_status);
+
 void test_bad_data_size_rejected(void) {
     char *db_file = bad_database_path("libmaxminddb-oversized-array.mmdb");
 
@@ -70,6 +79,15 @@ void test_bad_map_size_rejected(void) {
     free(db_file);
 }
 
+void test_truncated_size_in_tiny_section(void) {
+    // A size of 30 needs two more size bytes.
+    check_tiny_section("\x5E", 1, "truncated size in a 1-byte section");
+    check_tiny_section("\xFE", 1, "truncated map size in a 1-byte section");
+    // A size of 31 needs three more size bytes.
+    check_tiny_section("\x5F\x00", 2, "truncated size in a 2-byte section");
+    check_tiny_section("\xFF\x00", 2, "truncated map size in a 2-byte section");
+}
+
 // The section is a heap buffer of the exact size, so a sanitizer reports any
 // read past its end. A file cannot test this, because a read past the end of
 // a mapped file stays inside the last page.
@@ -96,18 +114,27 @@ static void check_tiny_section(const char *section,
     free(data);
 }
 
-void test_truncated_size_in_tiny_section(void) {
-    // A size of 30 needs two more size bytes.
-    check_tiny_section("\x5E", 1, "truncated size in a 1-byte section");
-    check_tiny_section("\xFE", 1, "truncated map size in a 1-byte section");
-    // A size of 31 needs three more size bytes.
-    check_tiny_section("\x5F\x00", 2, "truncated size in a 2-byte section");
-    check_tiny_section("\xFF\x00", 2, "truncated map size in a 2-byte section");
-}
-
 void test_truncated_size_in_tiny_metadata_section(void) {
     bad_database_open_fails("libmaxminddb-metadata-truncated-size.mmdb",
                             MMDB_INVALID_DATA_ERROR);
+}
+
+void test_tiny_data_section(void) {
+    check_entry("libmaxminddb-data-section-1-byte.mmdb",
+                1,
+                "1.2.3.4",
+                MMDB_SUCCESS,
+                MMDB_SUCCESS);
+    check_entry("libmaxminddb-data-section-2-bytes.mmdb",
+                2,
+                "1.2.3.4",
+                MMDB_SUCCESS,
+                MMDB_SUCCESS);
+    check_entry("libmaxminddb-data-section-truncated-size.mmdb",
+                2,
+                "1.2.3.4",
+                MMDB_SUCCESS,
+                MMDB_INVALID_DATA_ERROR);
 }
 
 // Opens a database with a 1-node search tree, checks the size of its data
@@ -152,24 +179,6 @@ static void check_entry(const char *filename,
         ok(!result.found_entry, "no entry found: %s", filename);
     }
     MMDB_close(&mmdb);
-}
-
-void test_tiny_data_section(void) {
-    check_entry("libmaxminddb-data-section-1-byte.mmdb",
-                1,
-                "1.2.3.4",
-                MMDB_SUCCESS,
-                MMDB_SUCCESS);
-    check_entry("libmaxminddb-data-section-2-bytes.mmdb",
-                2,
-                "1.2.3.4",
-                MMDB_SUCCESS,
-                MMDB_SUCCESS);
-    check_entry("libmaxminddb-data-section-truncated-size.mmdb",
-                2,
-                "1.2.3.4",
-                MMDB_SUCCESS,
-                MMDB_INVALID_DATA_ERROR);
 }
 
 void test_data_section_bounded_at_metadata_marker(void) {
