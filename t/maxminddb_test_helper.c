@@ -93,6 +93,19 @@ char *bad_database_path(const char *filename) {
     return path;
 }
 
+// Checks that MMDB_open() returns open_status, which is not MMDB_SUCCESS, for
+// a database in the bad-data directory.
+void bad_database_open_fails(const char *filename, int open_status) {
+    char *db_file = bad_database_path(filename);
+    MMDB_s mmdb;
+    int status = MMDB_open(db_file, MMDB_MODE_MMAP, &mmdb);
+    cmp_ok(status, "==", open_status, "open status: %s", filename);
+    if (MMDB_SUCCESS == status) {
+        MMDB_close(&mmdb);
+    }
+    free(db_file);
+}
+
 char *dup_entry_string_or_bail(MMDB_entry_data_s entry_data) {
     char *string = mmdb_strndup(entry_data.utf8_string, entry_data.data_size);
     if (NULL == string) {

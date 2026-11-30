@@ -105,20 +105,9 @@ void test_truncated_size_in_tiny_section(void) {
     check_tiny_section("\xFF\x00", 2, "truncated map size in a 2-byte section");
 }
 
-static void check_open_fails(const char *filename, int open_status) {
-    char *db_file = bad_database_path(filename);
-    MMDB_s mmdb;
-    int status = MMDB_open(db_file, MMDB_MODE_MMAP, &mmdb);
-    cmp_ok(status, "==", open_status, "open status: %s", filename);
-    if (MMDB_SUCCESS == status) {
-        MMDB_close(&mmdb);
-    }
-    free(db_file);
-}
-
 void test_truncated_size_in_tiny_metadata_section(void) {
-    check_open_fails("libmaxminddb-metadata-truncated-size.mmdb",
-                     MMDB_INVALID_DATA_ERROR);
+    bad_database_open_fails("libmaxminddb-metadata-truncated-size.mmdb",
+                            MMDB_INVALID_DATA_ERROR);
 }
 
 // Opens a database with a 1-node search tree, checks the size of its data
@@ -244,12 +233,12 @@ void test_empty_data_section(void) {
 }
 
 void test_search_tree_overlaps_metadata_marker(void) {
-    check_open_fails("libmaxminddb-no-search-tree.mmdb",
-                     MMDB_INVALID_METADATA_ERROR);
-    check_open_fails("libmaxminddb-no-data-separator.mmdb",
-                     MMDB_INVALID_METADATA_ERROR);
-    check_open_fails("libmaxminddb-short-data-separator.mmdb",
-                     MMDB_INVALID_METADATA_ERROR);
+    bad_database_open_fails("libmaxminddb-no-search-tree.mmdb",
+                            MMDB_INVALID_METADATA_ERROR);
+    bad_database_open_fails("libmaxminddb-no-data-separator.mmdb",
+                            MMDB_INVALID_METADATA_ERROR);
+    bad_database_open_fails("libmaxminddb-short-data-separator.mmdb",
+                            MMDB_INVALID_METADATA_ERROR);
 }
 
 void test_node_count_larger_than_file(void) {
