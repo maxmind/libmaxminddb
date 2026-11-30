@@ -36,9 +36,10 @@
   address is long. Before, they reported a found entry with an invalid offset.
 - The decoder now returns `MMDB_INVALID_DATA_ERROR` for a boolean with a size
   larger than 1. Before, it read the value as `true`. The check also applies to
-  values that the decoder skips. `MMDB_open()` fails when the metadata contains
-  such a boolean, and `MMDB_get_value()` and its variants fail for each key that
-  follows one in a map.
+  each value that the decoder skips, so `MMDB_open()`, and `MMDB_get_value()`
+  and its variants, fail when such a boolean comes before the value that they
+  look for. They do not follow a pointer in a value that they skip, so they do
+  not check its target.
 
 ## 1.14.1 - 2026-09-17
 
