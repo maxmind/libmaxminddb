@@ -520,15 +520,9 @@ static int lookup_and_print(MMDB_s *mmdb,
             MMDB_entry_data_s entry_data;
             status = MMDB_aget_value(&result.entry, &entry_data, lookup_path);
             if (MMDB_SUCCESS == status) {
-                if (entry_data.has_data) {
-                    MMDB_entry_s entry = {.mmdb = mmdb,
-                                          .offset = entry_data.offset};
-                    status = MMDB_get_entry_data_list(&entry, &entry_data_list);
-                } else {
-                    fprintf(stdout,
-                            "\n  No data was found at the lookup path you "
-                            "provided\n\n");
-                }
+                MMDB_entry_s entry = {.mmdb = mmdb,
+                                      .offset = entry_data.offset};
+                status = MMDB_get_entry_data_list(&entry, &entry_data_list);
             }
         } else {
             status = MMDB_get_entry_data_list(&result.entry, &entry_data_list);
