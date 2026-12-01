@@ -78,7 +78,7 @@ _test_stdout(
 
 _test_stdout(
     ['--file', "$test_data_dir/MaxMind-DB-test-decoder-value-limit.mmdb", '--ip', '1.1.1.1', '0'],
-    qr/^\s*\d+ <uint16>\s*$/s,
+    qr/^\s*0 <uint16>\s*$/s,
     0,
     'output for a lookup path that ends at data section offset 0'
 );
