@@ -249,9 +249,9 @@ determine which union member is populated you should look at the `type` member.
 The `pointer` member of the union should never be populated in any data returned
 by the API. Pointers should always be resolved internally.
 
-The `data_size` member is only relevant for `utf8_string` and `bytes` data.
-`utf8_string` is not null terminated and `data_size` _must_ be used to determine
-its length.
+The `data_size` member is the length in bytes for `utf8_string` and `bytes`
+data, and the number of entries for a map or an array. `utf8_string` is not null
+terminated and `data_size` _must_ be used to determine its length.
 
 The `type` member can be compared to one of the `MMDB_DATA_TYPE_*` macros. When
 `type` is `MMDB_DATA_TYPE_MAP` or `MMDB_DATA_TYPE_ARRAY`, the entry represents a

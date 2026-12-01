@@ -138,7 +138,8 @@ typedef struct MMDB_entry_data_s {
      * struct. There's no good reason for an end user to look at this
      * directly. */
     uint32_t offset_to_next;
-    /* This is only valid for strings, utf8_strings or binary data */
+    /* This is the length in bytes for a utf8_string or bytes value, and the
+     * number of entries for a map or an array. */
     uint32_t data_size;
     /* This is an MMDB_DATA_TYPE_* constant */
     uint32_t type;
