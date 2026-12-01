@@ -2000,11 +2000,12 @@ static int get_entry_data_list(const MMDB_s *const mmdb,
     switch (entry_data_list->entry_data.type) {
         case MMDB_DATA_TYPE_POINTER: {
             uint32_t next_offset = entry_data_list->entry_data.offset_to_next;
-            uint32_t last_offset;
-            CHECKED_DECODE_ONE(mmdb,
-                               last_offset =
-                                   entry_data_list->entry_data.pointer,
-                               &entry_data_list->entry_data);
+            uint32_t last_offset = entry_data_list->entry_data.pointer;
+            // The target must not keep the size and bytes of the pointer.
+            // The pool zeroed the other members that a value can leave unset.
+            entry_data_list->entry_data.pointer = 0;
+            entry_data_list->entry_data.data_size = 0;
+            CHECKED_DECODE_ONE(mmdb, last_offset, &entry_data_list->entry_data);
 
             /* Pointers to pointers are illegal under the spec */
             if (entry_data_list->entry_data.type == MMDB_DATA_TYPE_POINTER) {
