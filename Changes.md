@@ -46,9 +46,9 @@
   `MMDB_vget_value()` now also clear `entry_data` when they cannot allocate
   memory for the lookup path.
 - `MMDB_get_value()` and its variants now zero the members of `entry_data` that
-  the value does not use. Before, `data_size` and the unused bytes of the value
-  could hold other data for a number or a boolean. This occurred when the lookup
-  path had at least one element or the value was behind a pointer.
+  the value does not use. Before, `data_size` for a number, and the unused bytes
+  of the value for any type, could hold other data. This occurred when the
+  lookup path had at least one element or the value was behind a pointer.
 - `MMDB_get_entry_data_list()` now zeros the members of `entry_data` that the
   value does not use when the value is behind a pointer. Before, `data_size` for
   a number, and the unused bytes of the value for a number or a boolean, held
