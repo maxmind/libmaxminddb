@@ -729,27 +729,35 @@ static bool start_threaded_benchmark(MMDB_s *const mmdb,
         return false;
     }
 
-    for (int i = 0; i < thread_count; i++) {
-        tinfo[i].num = i;
-        tinfo[i].mmdb = mmdb;
-        tinfo[i].iterations = iterations;
+    bool ok = true;
+    int started = 0;
+    for (; started < thread_count; started++) {
+        tinfo[started].num = started;
+        tinfo[started].mmdb = mmdb;
+        tinfo[started].iterations = iterations;
 
-        if (pthread_create(&tinfo[i].id, NULL, &thread, &tinfo[i]) != 0) {
+        if (pthread_create(
+                &tinfo[started].id, NULL, &thread, &tinfo[started]) != 0) {
             fprintf(stderr, "pthread_create() failed\n");
-            free(tinfo);
-            return false;
+            ok = false;
+            break;
         }
     }
 
-    for (int i = 0; i < thread_count; i++) {
+    // The threads use tinfo and the database, so wait for each thread that
+    // started before the free below, also after an error.
+    for (int i = 0; i < started; i++) {
         if (pthread_join(tinfo[i].id, NULL) != 0) {
             fprintf(stderr, "pthread_join() failed\n");
-            free(tinfo);
-            return false;
+            ok = false;
         }
     }
 
     free(tinfo);
+
+    if (!ok) {
+        return false;
+    }
 
     long double const end_time = get_time();
     if (end_time == -1) {
