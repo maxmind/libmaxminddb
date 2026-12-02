@@ -144,8 +144,20 @@ _test_stderr(
 );
 
 SKIP: {
-    skip( 'the --threads option does not exist on Windows', 2 )
+    skip( 'the --threads option does not exist on Windows', 4 )
         if $^O eq 'MSWin32';
+
+    # Each lookup in this database finds a record that cannot be decoded.
+    _test_stderr(
+        [
+            '--file',
+            "$Bin/maxmind-db/bad-data/libmaxminddb/libmaxminddb-extended-type-9.mmdb",
+            '--benchmark', '10', '--threads', '2'
+        ],
+        qr{MMDB_get_entry_data_list\(\)},
+        1,
+        'threaded benchmark fails when its lookups fail'
+    );
 
     _test_stderr(
         [

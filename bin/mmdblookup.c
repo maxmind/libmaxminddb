@@ -709,6 +709,7 @@ struct thread_info {
     int num;
     MMDB_s *mmdb;
     int iterations;
+    bool failed;
 };
 
 static bool start_threaded_benchmark(MMDB_s *const mmdb,
@@ -749,6 +750,8 @@ static bool start_threaded_benchmark(MMDB_s *const mmdb,
     for (int i = 0; i < started; i++) {
         if (pthread_join(tinfo[i].id, NULL) != 0) {
             fprintf(stderr, "pthread_join() failed\n");
+            ok = false;
+        } else if (tinfo[i].failed) {
             ok = false;
         }
     }
@@ -809,8 +812,9 @@ static long double get_time(void) {
     #endif
 }
 
+// Sets the failed member of its struct thread_info when a lookup fails.
 static void *thread(void *arg) {
-    const struct thread_info *const tinfo = arg;
+    struct thread_info *const tinfo = arg;
     if (!tinfo) {
         fprintf(stderr, "thread(): %s\n", strerror(EINVAL));
         return NULL;
@@ -835,11 +839,13 @@ static void *thread(void *arg) {
                     "MMDB_get_entry_data_list(): %s\n",
                     MMDB_strerror(status));
             MMDB_free_entry_data_list(entry_data_list);
+            tinfo->failed = true;
             return NULL;
         }
 
         if (!entry_data_list) {
             fprintf(stderr, "entry_data_list is NULL\n");
+            tinfo->failed = true;
             return NULL;
         }
 
