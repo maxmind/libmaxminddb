@@ -48,6 +48,21 @@ _test_stderr(
     'error when no --ip is given'
 );
 
+# The --threads option does not exist on Windows.
+my @count_options
+    = $^O eq 'MSWin32' ? ('--benchmark') : ( '--benchmark', '--threads' );
+for my $option (@count_options) {
+    for my $value (qw( -1 0 abc 5x 99999999999999999999 )) {
+        _test_both(
+            [ $option, $value ],
+            qr{This application accepts the following options:},
+            qr{ERROR: $option must be an integer from 1 to \d+},
+            1,
+            "error for $option $value"
+        );
+    }
+}
+
 _test_stdout(
     [qw( --version )],
     qr/mmdblookup version \d+\.\d+\.\d+/,

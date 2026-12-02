@@ -39,6 +39,7 @@ static const char **get_options(int argc,
                                 int *lookup_path_length,
                                 int *const thread_count,
                                 char **const ip_file);
+static int parse_count(char *program, const char *option, const char *value);
 static MMDB_s open_or_die(const char *fname);
 static void dump_meta(MMDB_s *mmdb);
 static bool lookup_from_file(MMDB_s *const mmdb,
@@ -273,19 +274,11 @@ static const char **get_options(int argc,
         } else if (opt_char == 'n') {
             version = 1;
         } else if (opt_char == 'b') {
-            long const i = strtol(optarg, NULL, 10);
-            if (i > INT_MAX) {
-                usage(program, 1, "iterations exceeds maximum value");
-            }
-            *iterations = (int)i;
+            *iterations = parse_count(program, "--benchmark", optarg);
         } else if (opt_char == 'h' || opt_char == '?') {
             help = 1;
         } else if (opt_char == 't') {
-            long const i = strtol(optarg, NULL, 10);
-            if (i > INT_MAX) {
-                usage(program, 1, "thread count exceeds maximum value");
-            }
-            *thread_count = (int)i;
+            *thread_count = parse_count(program, "--threads", optarg);
         } else if (opt_char == 'I') {
             *ip_file = optarg;
         }
@@ -322,6 +315,25 @@ static const char **get_options(int argc,
     lookup_path[i] = NULL;
 
     return lookup_path;
+}
+
+// Returns value as an integer from 1 to INT_MAX. If value is not such an
+// integer, this prints the usage with an error for the option and exits.
+static int parse_count(char *program, const char *option, const char *value) {
+    char *end;
+    errno = 0;
+    long const count = strtol(value, &end, 10);
+    if (end == value || *end != '\0' || errno == ERANGE || count < 1 ||
+        count > INT_MAX) {
+        char error[256];
+        snprintf(error,
+                 sizeof(error),
+                 "%s must be an integer from 1 to %d",
+                 option,
+                 INT_MAX);
+        usage(program, 1, error);
+    }
+    return (int)count;
 }
 
 static MMDB_s open_or_die(const char *fname) {
@@ -714,7 +726,7 @@ static bool start_threaded_benchmark(MMDB_s *const mmdb,
 
     long double const elapsed = end_time - start_time;
     unsigned long long const total_ips =
-        (unsigned long long)(iterations * thread_count);
+        (unsigned long long)iterations * (unsigned long long)thread_count;
     long double rate = total_ips;
     if (elapsed != 0) {
         rate = total_ips / elapsed;
