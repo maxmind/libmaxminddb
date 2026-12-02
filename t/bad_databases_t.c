@@ -19,7 +19,7 @@ int test_read(const char *path,
 
     MMDB_s *mmdb = (MMDB_s *)calloc(1, sizeof(MMDB_s));
 
-    if (NULL == mmdb) {
+    if (mmdb == NULL) {
         BAIL_OUT("could not allocate memory for our MMDB_s struct");
     }
 

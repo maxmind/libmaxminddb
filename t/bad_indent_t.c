@@ -20,7 +20,7 @@ void test_negative_indent(void) {
         int status = MMDB_get_entry_data_list(&result.entry, &entry_data_list);
         cmp_ok(status, "==", MMDB_SUCCESS, "get_entry_data_list succeeded");
 
-        if (MMDB_SUCCESS == status && entry_data_list) {
+        if (status == MMDB_SUCCESS && entry_data_list) {
             FILE *devnull = fopen("/dev/null", "w");
             if (!devnull) {
                 BAIL_OUT("could not open /dev/null");

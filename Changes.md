@@ -55,6 +55,29 @@
   data from the pointer.
 - `mmdblookup` no longer prints "No data was found at the lookup path you
   provided" for a lookup path that ends at a value at data section offset 0.
+- The decoder now returns `MMDB_INVALID_DATA_ERROR` for a value whose extended
+  type byte is 0 or greater than 8. Previously, it decoded a byte of 0 as a map.
+  It decoded a byte greater than 8 as a value whose `type` matches no
+  `MMDB_DATA_TYPE_*` constant. A lookup that skips such a value now fails too.
+  This also applies to the metadata, so `MMDB_open()` can now fail on a database
+  that opened before.
+- The decoder now returns `MMDB_INVALID_DATA_ERROR` for a value of the
+  deprecated container or end marker type (extended type byte 5 or 6).
+  Previously, it returned such a value with the type `MMDB_DATA_TYPE_CONTAINER`
+  or `MMDB_DATA_TYPE_END_MARKER`. `MMDB_open()` can now fail on a database whose
+  metadata contains such a value.
+- When `MMDB_open()` cannot decode the metadata, it now searches the metadata
+  for the bytes of the `binary_format_major_version` key. If the version after
+  the key is not 2, it returns `MMDB_UNKNOWN_DATABASE_FORMAT_ERROR` and not
+  `MMDB_INVALID_DATA_ERROR`. The search uses the first match, so it can miss the
+  key or find a copy of it in another value.
+- `mmdblookup` now prints an error and exits with status 5 when it cannot print
+  the record. Before, it printed a part of the record and exited with status 0.
+- `mmdblookup --?` now prints the help. Before, it reported a missing `--file`.
+  `mmdblookup` now exits with status 1 for an option that it does not know or
+  that has no argument. Before, it printed the help and exited with status 0.
+- Fixed a memory leak in `MMDB_open()` when the allocation for the first
+  description in the metadata fails.
 
 ## 1.14.1 - 2026-09-17
 

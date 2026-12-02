@@ -95,7 +95,7 @@ static void check_tiny_section(const char *section,
                                uint32_t section_size,
                                const char *message) {
     uint8_t *data = malloc(section_size);
-    if (NULL == data) {
+    if (data == NULL) {
         BAIL_OUT("could not allocate section");
     }
     memcpy(data, section, section_size);
@@ -150,7 +150,7 @@ static void check_entry(const char *filename,
     int status = MMDB_open(db_file, MMDB_MODE_MMAP, &mmdb);
     free(db_file);
     cmp_ok(status, "==", MMDB_SUCCESS, "opened MMDB: %s", filename);
-    if (MMDB_SUCCESS != status) {
+    if (status != MMDB_SUCCESS) {
         return;
     }
     cmp_ok(mmdb.data_section_size,
@@ -169,7 +169,7 @@ static void check_entry(const char *filename,
     cmp_ok(gai_error, "==", 0, "lookup string parse: %s", filename);
     cmp_ok(mmdb_error, "==", lookup_status, "lookup status: %s", filename);
 
-    if (MMDB_SUCCESS == mmdb_error) {
+    if (mmdb_error == MMDB_SUCCESS) {
         ok(result.found_entry, "entry found: %s", filename);
         MMDB_entry_data_list_s *entry_data_list = NULL;
         status = MMDB_get_entry_data_list(&result.entry, &entry_data_list);
@@ -227,7 +227,7 @@ void test_empty_data_section(void) {
     int status = MMDB_open(db_file, MMDB_MODE_MMAP, &mmdb);
     free(db_file);
     cmp_ok(status, "==", MMDB_SUCCESS, "opened MMDB with empty data section");
-    if (MMDB_SUCCESS != status) {
+    if (status != MMDB_SUCCESS) {
         return;
     }
     cmp_ok(mmdb.data_section_size, "==", 0, "data section is empty");
@@ -259,7 +259,7 @@ void test_node_count_larger_than_file(void) {
            "==",
            MMDB_INVALID_METADATA_ERROR,
            "node count larger than the file");
-    if (MMDB_SUCCESS == status) {
+    if (status == MMDB_SUCCESS) {
         MMDB_close(&mmdb);
     }
     free(db_file);

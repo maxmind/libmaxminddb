@@ -65,7 +65,7 @@ void *run_one_thread(void *arg) {
     MMDB_s *mmdb = thread_arg->mmdb;
     const char *ip = thread_arg->ip_to_lookup;
 
-    test_result_s *result = malloc(sizeof(test_result_s));
+    test_result_s *result = calloc(1, sizeof(test_result_s));
     if (!result) {
         BAIL_OUT("could not allocate memory");
     }
@@ -153,7 +153,7 @@ void run_ipX_tests(MMDB_s *mmdb,
         }
 
         test_result_s *test_result = (test_result_s *)thread_return;
-        if (NULL != test_result) {
+        if (test_result != NULL) {
             process_result(test_result, pairs[i][1], mode_desc);
             if (test_result->data_type_ok) {
                 free(test_result->data_value);

@@ -24,7 +24,7 @@ my $test_data_dir = "$Bin/maxmind-db/test-data";
     ok( -x $mmdblookup, 'mmdblookup script is executable' );
 }
 
-for my $arg (qw( -h -? --help )) {
+for my $arg (qw( -h -? --help --? -?v -v? )) {
     _test_stdout(
         [$arg],
         qr{mmdblookup --file.+This application accepts the following options:}s,
@@ -41,12 +41,51 @@ _test_both(
     "help output with no CLI options"
 );
 
+_test_both(
+    [qw( --no-such-option )],
+    qr{mmdblookup --file.+This application accepts the following options:}s,
+    qr{ERROR: Unknown option: --no-such-option},
+    1,
+    'help output and an error for a long option that mmdblookup does not know'
+);
+
+_test_stderr(
+    [qw( -x )],
+    qr{ERROR: Unknown option: -x},
+    1,
+    'error for a short option that mmdblookup does not know'
+);
+
+for my $arg (qw( -f --file -i )) {
+    _test_stderr(
+        [$arg],
+        qr{ERROR: Missing argument for option: -[fi]},
+        1,
+        "error for $arg with no argument"
+    );
+}
+
 _test_stderr(
     [qw( --file foo )],
     qr{ERROR: You must provide an IP address with --ip},
     1,
     'error when no --ip is given'
 );
+
+# The --threads option does not exist on Windows.
+my @count_options
+    = $^O eq 'MSWin32' ? ('--benchmark') : ( '--benchmark', '--threads' );
+for my $option (@count_options) {
+    for my $value (qw( -1 0 abc 5x 99999999999999999999 )) {
+        _test_both(
+            [ $option, $value ],
+            qr{This application accepts the following options:},
+            qr{ERROR: $option must be an integer from 1 to \d+},
+            1,
+            "error for $option $value"
+        );
+    }
+}
 
 _test_stdout(
     [qw( --version )],
@@ -103,6 +142,54 @@ _test_stderr(
     6,
     'error for bad PI address'
 );
+
+SKIP: {
+    skip( 'the --threads option does not exist on Windows', 4 )
+        if $^O eq 'MSWin32';
+
+    # Each lookup in this database finds a record that cannot be decoded.
+    _test_stderr(
+        [
+            '--file',
+            "$Bin/maxmind-db/bad-data/libmaxminddb/libmaxminddb-extended-type-9.mmdb",
+            '--benchmark', '10', '--threads', '2'
+        ],
+        qr{MMDB_get_entry_data_list\(\)},
+        1,
+        'threaded benchmark fails when its lookups fail'
+    );
+
+    _test_stderr(
+        [
+            '--file',    "$test_data_dir/GeoIP2-City-Test.mmdb",
+            '--threads', '2', '--ip', '2.125.160.216'
+        ],
+        qr{ERROR: --threads needs --benchmark},
+        1,
+        'error for --threads with no --benchmark'
+    );
+}
+
+SKIP: {
+    skip( '/dev/full is not available', 2 ) unless -c '/dev/full';
+
+    my $stderr;
+    run3(
+        [
+            $mmdblookup, '--file', "$test_data_dir/GeoIP2-City-Test.mmdb",
+            '--ip',      '2.125.160.216'
+        ],
+        \undef,
+        '/dev/full',
+        \$stderr,
+    );
+    is( $? >> 8, 5, 'exit status when mmdblookup cannot write the record' );
+    like(
+        $stderr,
+        qr/Got an error writing the entry data/,
+        'error when mmdblookup cannot write the record'
+    );
+}
 
 done_testing();
 

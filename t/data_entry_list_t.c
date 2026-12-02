@@ -58,7 +58,7 @@ test_bytes_value(MMDB_entry_data_list_s *entry_data_list) {
            MMDB_DATA_TYPE_BYTES,
            "'bytes' key's value is bytes");
     uint8_t *bytes = malloc(value->entry_data.data_size);
-    if (NULL == bytes) {
+    if (bytes == NULL) {
         BAIL_OUT("malloc failed");
     }
     memcpy(bytes, value->entry_data.bytes, value->entry_data.data_size);
@@ -353,7 +353,7 @@ void run_tests(int mode, const char *description) {
     MMDB_entry_data_list_s *entry_data_list, *first;
     int status = MMDB_get_entry_data_list(&result.entry, &entry_data_list);
 
-    if (MMDB_SUCCESS != status) {
+    if (status != MMDB_SUCCESS) {
         BAIL_OUT("MMDB_get_entry_data_list failed with %s",
                  MMDB_strerror(status));
     } else {

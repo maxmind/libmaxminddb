@@ -39,6 +39,9 @@ static const char **get_options(int argc,
                                 int *lookup_path_length,
                                 int *const thread_count,
                                 char **const ip_file);
+static int parse_count(char *program, const char *option, const char *value);
+static void
+bad_option(char *program, int argc, char **argv, const char *problem);
 static MMDB_s open_or_die(const char *fname);
 static void dump_meta(MMDB_s *mmdb);
 static bool lookup_from_file(MMDB_s *const mmdb,
@@ -138,7 +141,7 @@ int main(int argc, char **argv) {
         return 0;
     }
 
-    if (0 == iterations) {
+    if (iterations == 0) {
         exit(lookup_and_print(
             &mmdb, ip_address, lookup_path, lookup_path_length, verbose));
     }
@@ -162,7 +165,7 @@ int main(int argc, char **argv) {
 }
 
 static void usage(char *program, int exit_code, const char *error) {
-    if (NULL != error) {
+    if (error != NULL) {
         fprintf(stderr, "\n  *ERROR: %s\n", error);
     }
 
@@ -249,43 +252,45 @@ static const char **get_options(int argc,
 #endif
             {"ip-file", required_argument, 0, 'I'},
             {"help", no_argument, 0, 'h'},
-            {"?", no_argument, 0, 1},
+            {"?", no_argument, 0, 'h'},
             {0, 0, 0, 0}};
 
+        // The ':' at the start makes getopt_long return ':' for a missing
+        // argument, and '?' only for an option that it does not know. '?' is
+        // not in the list, so -? is such an option and optopt identifies it.
         int opt_index;
 #ifdef _WIN32
-        char const *const optstring = "f:i:b:I:vnh?";
+        char const *const optstring = ":f:i:b:I:vnh";
 #else
-        char const *const optstring = "f:i:b:t:I:vnh?";
+        char const *const optstring = ":f:i:b:t:I:vnh";
 #endif
+        opterr = 0;
         int opt_char = getopt_long(argc, argv, optstring, options, &opt_index);
 
-        if (-1 == opt_char) {
+        if (opt_char == -1) {
             break;
         }
 
-        if ('f' == opt_char) {
+        if (opt_char == 'f') {
             *mmdb_file = optarg;
-        } else if ('i' == opt_char) {
+        } else if (opt_char == 'i') {
             *ip_address = optarg;
-        } else if ('v' == opt_char) {
+        } else if (opt_char == 'v') {
             *verbose = 1;
-        } else if ('n' == opt_char) {
+        } else if (opt_char == 'n') {
             version = 1;
-        } else if ('b' == opt_char) {
-            long const i = strtol(optarg, NULL, 10);
-            if (i > INT_MAX) {
-                usage(program, 1, "iterations exceeds maximum value");
-            }
-            *iterations = (int)i;
-        } else if ('h' == opt_char || '?' == opt_char) {
+        } else if (opt_char == 'b') {
+            *iterations = parse_count(program, "--benchmark", optarg);
+        } else if (opt_char == 'h') {
             help = 1;
+        } else if (opt_char == '?' && optopt == '?') {
+            help = 1;
+        } else if (opt_char == '?') {
+            bad_option(program, argc, argv, "Unknown option");
+        } else if (opt_char == ':') {
+            bad_option(program, argc, argv, "Missing argument for option");
         } else if (opt_char == 't') {
-            long const i = strtol(optarg, NULL, 10);
-            if (i > INT_MAX) {
-                usage(program, 1, "thread count exceeds maximum value");
-            }
-            *thread_count = (int)i;
+            *thread_count = parse_count(program, "--threads", optarg);
         } else if (opt_char == 'I') {
             *ip_file = optarg;
         }
@@ -300,8 +305,12 @@ static const char **get_options(int argc,
         exit(0);
     }
 
-    if (NULL == *mmdb_file) {
+    if (*mmdb_file == NULL) {
         usage(program, 1, "You must provide a filename with --file");
+    }
+
+    if (*thread_count != 0 && *iterations == 0) {
+        usage(program, 1, "--threads needs --benchmark");
     }
 
     if (*ip_address == NULL && *iterations == 0 && !*ip_file) {
@@ -324,15 +333,50 @@ static const char **get_options(int argc,
     return lookup_path;
 }
 
+// Returns value as an integer from 1 to INT_MAX. If value is not such an
+// integer, this prints the usage with an error for the option and exits.
+static int parse_count(char *program, const char *option, const char *value) {
+    char *end;
+    errno = 0;
+    long const count = strtol(value, &end, 10);
+    if (end == value || *end != '\0' || errno == ERANGE || count < 1 ||
+        count > INT_MAX) {
+        char error[256];
+        snprintf(error,
+                 sizeof(error),
+                 "%s must be an integer from 1 to %d",
+                 option,
+                 INT_MAX);
+        usage(program, 1, error);
+    }
+    return (int)count;
+}
+
+// Prints the usage with an error for the option that getopt_long rejected,
+// and exits. optopt is the character of that option, or 0 for a long option
+// that getopt_long does not know.
+static void
+bad_option(char *program, int argc, char **argv, const char *problem) {
+    char error[256];
+    if (optopt != 0) {
+        snprintf(error, sizeof(error), "%s: -%c", problem, optopt);
+    } else if (optind >= 1 && optind <= argc && argv[optind - 1] != NULL) {
+        snprintf(error, sizeof(error), "%s: %s", problem, argv[optind - 1]);
+    } else {
+        snprintf(error, sizeof(error), "%s", problem);
+    }
+    usage(program, 1, error);
+}
+
 static MMDB_s open_or_die(const char *fname) {
     MMDB_s mmdb;
     int status = MMDB_open(fname, MMDB_MODE_MMAP, &mmdb);
 
-    if (MMDB_SUCCESS != status) {
+    if (status != MMDB_SUCCESS) {
         fprintf(
             stderr, "\n  Can't open %s - %s\n", fname, MMDB_strerror(status));
 
-        if (MMDB_IO_ERROR == status) {
+        if (status == MMDB_IO_ERROR) {
             fprintf(stderr, "    IO error: %s\n", strerror(errno));
         }
 
@@ -519,7 +563,7 @@ static int lookup_and_print(MMDB_s *mmdb,
         if (lookup_path_length) {
             MMDB_entry_data_s entry_data;
             status = MMDB_aget_value(&result.entry, &entry_data, lookup_path);
-            if (MMDB_SUCCESS == status) {
+            if (status == MMDB_SUCCESS) {
                 MMDB_entry_s entry = {.mmdb = mmdb,
                                       .offset = entry_data.offset};
                 status = MMDB_get_entry_data_list(&entry, &entry_data_list);
@@ -528,7 +572,7 @@ static int lookup_and_print(MMDB_s *mmdb,
             status = MMDB_get_entry_data_list(&result.entry, &entry_data_list);
         }
 
-        if (MMDB_SUCCESS != status) {
+        if (status != MMDB_SUCCESS) {
             fprintf(stderr,
                     "Got an error looking up the entry data - %s\n",
                     MMDB_strerror(status));
@@ -536,10 +580,25 @@ static int lookup_and_print(MMDB_s *mmdb,
             goto end;
         }
 
-        if (NULL != entry_data_list) {
+        if (entry_data_list != NULL) {
             fprintf(stdout, "\n");
-            MMDB_dump_entry_data_list(stdout, entry_data_list, 2);
+            status = MMDB_dump_entry_data_list(stdout, entry_data_list, 2);
             fprintf(stdout, "\n");
+            if (status != MMDB_SUCCESS) {
+                fprintf(stderr,
+                        "Got an error printing the entry data - %s\n",
+                        MMDB_strerror(status));
+                exit_code = 5;
+                goto end;
+            }
+            // The dump does not report a failed write.
+            if (fflush(stdout) != 0 || ferror(stdout)) {
+                fprintf(stderr,
+                        "Got an error writing the entry data - %s\n",
+                        strerror(errno));
+                exit_code = 5;
+                goto end;
+            }
         }
     } else {
         fprintf(stderr,
@@ -573,7 +632,7 @@ static int benchmark(MMDB_s *mmdb, int iterations) {
             int status =
                 MMDB_get_entry_data_list(&result.entry, &entry_data_list);
 
-            if (MMDB_SUCCESS != status) {
+            if (status != MMDB_SUCCESS) {
                 fprintf(stderr,
                         "Got an error looking up the entry data - %s\n",
                         MMDB_strerror(status));
@@ -606,7 +665,7 @@ static MMDB_lookup_result_s lookup_or_die(MMDB_s *mmdb, const char *ipstr) {
     MMDB_lookup_result_s result =
         MMDB_lookup_string(mmdb, ipstr, &gai_error, &mmdb_error);
 
-    if (0 != gai_error) {
+    if (gai_error != 0) {
 #ifdef _WIN32
         char const *const strerr = gai_strerrorA(gai_error);
 #else
@@ -619,7 +678,7 @@ static MMDB_lookup_result_s lookup_or_die(MMDB_s *mmdb, const char *ipstr) {
         exit(3);
     }
 
-    if (MMDB_SUCCESS != mmdb_error) {
+    if (mmdb_error != MMDB_SUCCESS) {
         fprintf(stderr,
                 "\n  Got an error from the maxminddb library: %s\n\n",
                 MMDB_strerror(mmdb_error));
@@ -650,6 +709,7 @@ struct thread_info {
     int num;
     MMDB_s *mmdb;
     int iterations;
+    bool failed;
 };
 
 static bool start_threaded_benchmark(MMDB_s *const mmdb,
@@ -670,27 +730,37 @@ static bool start_threaded_benchmark(MMDB_s *const mmdb,
         return false;
     }
 
-    for (int i = 0; i < thread_count; i++) {
-        tinfo[i].num = i;
-        tinfo[i].mmdb = mmdb;
-        tinfo[i].iterations = iterations;
+    bool ok = true;
+    int started = 0;
+    for (; started < thread_count; started++) {
+        tinfo[started].num = started;
+        tinfo[started].mmdb = mmdb;
+        tinfo[started].iterations = iterations;
 
-        if (pthread_create(&tinfo[i].id, NULL, &thread, &tinfo[i]) != 0) {
+        if (pthread_create(
+                &tinfo[started].id, NULL, &thread, &tinfo[started]) != 0) {
             fprintf(stderr, "pthread_create() failed\n");
-            free(tinfo);
-            return false;
+            ok = false;
+            break;
         }
     }
 
-    for (int i = 0; i < thread_count; i++) {
+    // The threads use tinfo and the database, so wait for each thread that
+    // started before the free below, also after an error.
+    for (int i = 0; i < started; i++) {
         if (pthread_join(tinfo[i].id, NULL) != 0) {
             fprintf(stderr, "pthread_join() failed\n");
-            free(tinfo);
-            return false;
+            ok = false;
+        } else if (tinfo[i].failed) {
+            ok = false;
         }
     }
 
     free(tinfo);
+
+    if (!ok) {
+        return false;
+    }
 
     long double const end_time = get_time();
     if (end_time == -1) {
@@ -699,7 +769,7 @@ static bool start_threaded_benchmark(MMDB_s *const mmdb,
 
     long double const elapsed = end_time - start_time;
     unsigned long long const total_ips =
-        (unsigned long long)(iterations * thread_count);
+        (unsigned long long)iterations * (unsigned long long)thread_count;
     long double rate = total_ips;
     if (elapsed != 0) {
         rate = total_ips / elapsed;
@@ -742,8 +812,9 @@ static long double get_time(void) {
     #endif
 }
 
+// Sets the failed member of its struct thread_info when a lookup fails.
 static void *thread(void *arg) {
-    const struct thread_info *const tinfo = arg;
+    struct thread_info *const tinfo = arg;
     if (!tinfo) {
         fprintf(stderr, "thread(): %s\n", strerror(EINVAL));
         return NULL;
@@ -768,11 +839,13 @@ static void *thread(void *arg) {
                     "MMDB_get_entry_data_list(): %s\n",
                     MMDB_strerror(status));
             MMDB_free_entry_data_list(entry_data_list);
+            tinfo->failed = true;
             return NULL;
         }
 
         if (!entry_data_list) {
             fprintf(stderr, "entry_data_list is NULL\n");
+            tinfo->failed = true;
             return NULL;
         }
 

@@ -251,7 +251,7 @@ void run_tests(int mode, const char *mode_desc) {
     MMDB_s *mmdb = open_ok(path, mode, mode_desc);
 
     // All of the remaining tests require an open mmdb
-    if (NULL == mmdb) {
+    if (mmdb == NULL) {
         diag("could not open %s - skipping remaining tests", path);
         return;
     }

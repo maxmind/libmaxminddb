@@ -58,7 +58,7 @@ static void write_temp_db(const char *db,
                           char *filename,
                           size_t filename_size) {
     const char *tmpdir = getenv("TMPDIR");
-    if (NULL == tmpdir || '\0' == tmpdir[0]) {
+    if (tmpdir == NULL || tmpdir[0] == '\0') {
         tmpdir = "/tmp";
     }
     int length = snprintf(
@@ -67,15 +67,15 @@ static void write_temp_db(const char *db,
         BAIL_OUT("TMPDIR is too long");
     }
     int fd = mkstemp(filename);
-    if (-1 == fd) {
+    if (fd == -1) {
         BAIL_OUT("could not create a temporary file in %s", tmpdir);
     }
     FILE *fp = fdopen(fd, "wb");
-    if (NULL == fp) {
+    if (fp == NULL) {
         BAIL_OUT("could not open %s for writing", filename);
     }
     size_t written = fwrite(db, 1, size, fp);
-    if (0 != fclose(fp) || written != size) {
+    if (fclose(fp) != 0 || written != size) {
         BAIL_OUT("could not write %s", filename);
     }
 }
@@ -88,11 +88,11 @@ test_open(const char *db, size_t size, int expected, const char *message) {
     MMDB_s mmdb;
     int status = MMDB_open(filename, MMDB_MODE_MMAP, &mmdb);
     cmp_ok(status, "==", expected, message);
-    if (MMDB_SUCCESS == status) {
+    if (status == MMDB_SUCCESS) {
         MMDB_close(&mmdb);
     }
 
-    if (0 != remove(filename)) {
+    if (remove(filename) != 0) {
         BAIL_OUT("could not remove %s", filename);
     }
 }
@@ -112,7 +112,7 @@ static void test_deep_extra_value(size_t arrays, int expected) {
     const size_t head_size = sizeof(head) - 1;
     size_t size = head_size + arrays * 2 + 1;
     char *db = malloc(size);
-    if (NULL == db) {
+    if (db == NULL) {
         BAIL_OUT("could not allocate the deep test database");
     }
     memcpy(db, head, head_size);
@@ -133,7 +133,7 @@ static void test_deep_extra_value(size_t arrays, int expected) {
            expected,
            "MMDB_open status for an extra value with %zu nested arrays",
            arrays);
-    if (MMDB_SUCCESS == status) {
+    if (status == MMDB_SUCCESS) {
         MMDB_entry_data_list_s *list = NULL;
         status = MMDB_get_metadata_as_entry_data_list(&mmdb, &list);
         cmp_ok(status,
@@ -144,7 +144,7 @@ static void test_deep_extra_value(size_t arrays, int expected) {
         MMDB_close(&mmdb);
     }
 
-    if (0 != remove(filename)) {
+    if (remove(filename) != 0) {
         BAIL_OUT("could not remove %s", filename);
     }
 }
@@ -192,7 +192,7 @@ static void test_long_pointer_keys(void) {
 
     size_t size = prefix_size + 3 + keys_size + 2 + blob_size + key_count * 3;
     char *db = malloc(size);
-    if (NULL == db) {
+    if (db == NULL) {
         BAIL_OUT("could not allocate the long-key test database");
     }
     memcpy(db, DB_PREFIX, prefix_size);
@@ -236,7 +236,7 @@ static void test_key_count(bool in_description,
                                          "description";
     size_t size = sizeof(DB_PREFIX) + sizeof(required) + 3 + count * 8;
     char *db = malloc(size);
-    if (NULL == db) {
+    if (db == NULL) {
         BAIL_OUT("could not allocate the key-count test database");
     }
     size_t pos = sizeof(DB_PREFIX) - 1;
@@ -299,7 +299,7 @@ static void test_lookup_after_array_key(void) {
     MMDB_s mmdb;
     int status = MMDB_open(filename, MMDB_MODE_MMAP, &mmdb);
     cmp_ok(status, "==", MMDB_SUCCESS, "MMDB_open opens the array-key record");
-    if (MMDB_SUCCESS == status) {
+    if (status == MMDB_SUCCESS) {
         int gai_error, mmdb_error;
         MMDB_lookup_result_s result =
             MMDB_lookup_string(&mmdb, "1.1.1.1", &gai_error, &mmdb_error);
@@ -314,36 +314,80 @@ static void test_lookup_after_array_key(void) {
         MMDB_close(&mmdb);
     }
 
-    if (0 != remove(filename)) {
+    if (remove(filename) != 0) {
         BAIL_OUT("could not remove %s", filename);
     }
 }
 
 // Major version 3 metadata with an extra value that this version cannot
 // decode. MMDB_open must report the unknown format, not the bad value.
+// Changes the major version in db from 2 to the given value.
+static void set_major_version(char *db, size_t size, char major_version) {
+    const char key[] = "binary_format_major_version";
+    size_t version = 0;
+    for (size_t i = 0; i + sizeof(key) + 1 < size; i++) {
+        if (memcmp(db + i, key, sizeof(key) - 1) == 0) {
+            version = i + sizeof(key) - 1 + 1;
+            break;
+        }
+    }
+    if (version == 0 || db[version] != '\x02') {
+        BAIL_OUT("could not find binary_format_major_version in the fixture");
+    }
+    db[version] = major_version;
+}
+
 static void test_newer_major_version(void) {
     char db[] = DB_PREFIX "\xEA" REQUIRED_METADATA_KEYS "\x45"
                           "extra"
                           "\x44"
                           "ab";
-    const char key[] = "binary_format_major_version";
     size_t size = sizeof(db) - 1;
-    size_t version = 0;
-    for (size_t i = 0; i + sizeof(key) + 1 < size; i++) {
-        if (0 == memcmp(db + i, key, sizeof(key) - 1)) {
-            version = i + sizeof(key) - 1 + 1;
-            break;
-        }
-    }
-    if (0 == version || '\x02' != db[version]) {
-        BAIL_OUT("could not find binary_format_major_version in the fixture");
-    }
-    db[version] = '\x03';
+    set_major_version(db, size, '\x03');
 
     test_open(db,
               size,
               MMDB_UNKNOWN_DATABASE_FORMAT_ERROR,
               "MMDB_open reports a newer major version before bad metadata");
+
+    // The MaxMind-DB database has major version 3. Before the version key,
+    // the value of "new" has extended type byte 9, which this version cannot
+    // decode.
+    char *path = bad_database_path("libmaxminddb-major-version-3.mmdb");
+    MMDB_s mmdb;
+    int status = MMDB_open(path, MMDB_MODE_MMAP, &mmdb);
+    free(path);
+    cmp_ok(status,
+           "==",
+           MMDB_UNKNOWN_DATABASE_FORMAT_ERROR,
+           "MMDB_open reports a newer major version after a value of an "
+           "unknown type");
+    if (status == MMDB_SUCCESS) {
+        MMDB_close(&mmdb);
+    }
+
+    // The same metadata with major version 2 is invalid data.
+    TEST_OPEN(DB_PREFIX "\xEA"
+                        "\x43"
+                        "new"
+                        "\x02\x09"
+                        "ab" REQUIRED_METADATA_KEYS,
+              MMDB_INVALID_DATA_ERROR,
+              "MMDB_open reports invalid data for major version 2 with a "
+              "value of an unknown type");
+
+    // With major version 0, the same metadata is not version 2.
+    char zero[] = DB_PREFIX "\xEA"
+                            "\x43"
+                            "new"
+                            "\x02\x09"
+                            "ab" REQUIRED_METADATA_KEYS;
+    set_major_version(zero, sizeof(zero) - 1, '\x00');
+    test_open(zero,
+              sizeof(zero) - 1,
+              MMDB_UNKNOWN_DATABASE_FORMAT_ERROR,
+              "MMDB_open reports an unknown format for major version 0 with "
+              "a value of an unknown type");
 }
 
 int main(void) {
@@ -358,6 +402,18 @@ int main(void) {
                         "\xA1\x05",
               MMDB_SUCCESS,
               "MMDB_open accepts an extra distinct metadata key");
+
+    TEST_OPEN(DB_PREFIX "\xEA" REQUIRED_METADATA_KEYS "\x45"
+                        "extra"
+                        "\x00\x09",
+              MMDB_INVALID_DATA_ERROR,
+              "MMDB_open rejects an extra key with extended type byte 9");
+
+    TEST_OPEN(DB_PREFIX "\xEA" REQUIRED_METADATA_KEYS "\x45"
+                        "extra"
+                        "\x00\x05",
+              MMDB_INVALID_DATA_ERROR,
+              "MMDB_open rejects an extra key with extended type byte 5");
 
     // The key points at the database_type value, "Test", at offset 0x37.
     TEST_OPEN(DB_PREFIX "\xEA" REQUIRED_METADATA_KEYS "\x20\x37"
