@@ -128,16 +128,18 @@ typedef struct MMDB_entry_data_s {
         bool boolean;
         float float_value;
     };
-    /* This is a 0 if a given entry cannot be found. This can only happen
-     * when a call to MMDB_(v)get_value() asks for hash keys or array
-     * indices that don't exist. */
+    /* This is the offset of the value in the section that it was decoded
+     * from: the data section, or the metadata section for metadata. 0 is a
+     * valid offset, so do not use it to test whether a value was found. Check
+     * the return status of the call and has_data. */
     uint32_t offset;
     /* This is the next entry in the data section, but it's really only
      * relevant for entries that part of a larger map or array
      * struct. There's no good reason for an end user to look at this
      * directly. */
     uint32_t offset_to_next;
-    /* This is only valid for strings, utf8_strings or binary data */
+    /* This is the length in bytes for a utf8_string or bytes value, and the
+     * number of entries for a map or an array. */
     uint32_t data_size;
     /* This is an MMDB_DATA_TYPE_* constant */
     uint32_t type;

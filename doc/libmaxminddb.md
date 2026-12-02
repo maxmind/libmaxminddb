@@ -249,9 +249,9 @@ determine which union member is populated you should look at the `type` member.
 The `pointer` member of the union should never be populated in any data returned
 by the API. Pointers should always be resolved internally.
 
-The `data_size` member is only relevant for `utf8_string` and `bytes` data.
-`utf8_string` is not null terminated and `data_size` _must_ be used to determine
-its length.
+The `data_size` member is the length in bytes for `utf8_string` and `bytes`
+data, and the number of entries for a map or an array. `utf8_string` is not null
+terminated and `data_size` _must_ be used to determine its length.
 
 The `type` member can be compared to one of the `MMDB_DATA_TYPE_*` macros. When
 `type` is `MMDB_DATA_TYPE_MAP` or `MMDB_DATA_TYPE_ARRAY`, the entry represents a
@@ -584,7 +584,8 @@ returned by `MMDB_lookup_string()` or `MMDB_lookup_sockaddr()`.
 The second parameter is a reference to an `MMDB_entry_data_s` structure. This
 will be populated with the data that is being looked up, if any is found. If
 nothing is found, then the `has_data` member of this structure will be false. If
-`has_data` is true then you can look at the `type` member.
+`has_data` is true then you can look at the `type` member. If the function
+returns an error, it clears this structure, so `has_data` is false.
 
 The final parameter is a lookup path. The path consists of a set of strings
 representing either map keys (e.g, "city") or array indexes (e.g., "0", "1",

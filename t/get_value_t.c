@@ -1,5 +1,7 @@
 #include "maxminddb_test_helper.h"
 
+#define POINTERS_TO_SCALARS_DB "libmaxminddb-pointers-to-scalars.mmdb"
+
 void test_array_0_result(int status,
                          MMDB_entry_data_s entry_data,
                          char *function) {
@@ -14,6 +16,7 @@ void test_array_0_result(int status,
            MMDB_DATA_TYPE_UINT32,
            "returned entry type is uint32 - array[0]");
     cmp_ok(entry_data.uint32, "==", 1, "entry value is 1 - array[0]");
+    cmp_ok(entry_data.data_size, "==", 0, "data_size is 0 - array[0]");
 }
 
 void test_array_2_result(int status,
@@ -206,6 +209,10 @@ void test_complex_map_a_result(int status,
            "==",
            1,
            "entry value is 1 - map1{map2}{array}[0]{map3}{a}");
+    cmp_ok(entry_data.data_size,
+           "==",
+           0,
+           "data_size is 0 - map1{map2}{array}[0]{map3}{a}");
 }
 
 void test_complex_map_c_result(int status,
@@ -397,8 +404,81 @@ void run_tests(int mode, const char *mode_desc) {
     test_nested_structure(mode, mode_desc);
 }
 
+static void check_pointer_target(MMDB_s *mmdb,
+                                 const char *mode_desc,
+                                 const char *ip,
+                                 const char *const *path,
+                                 uint32_t expected_type,
+                                 const char *message) {
+    MMDB_lookup_result_s result =
+        lookup_string_ok(mmdb, ip, POINTERS_TO_SCALARS_DB, mode_desc);
+    MMDB_entry_data_s entry_data;
+    // The call must replace all of these bytes.
+    memset(&entry_data, 0xFF, sizeof(MMDB_entry_data_s));
+
+    int status = MMDB_aget_value(&result.entry, &entry_data, path);
+    cmp_ok(status, "==", MMDB_SUCCESS, "status: %s", message);
+    cmp_ok(entry_data.type, "==", expected_type, "type: %s", message);
+    cmp_ok(entry_data.data_size, "==", 0, "data_size is 0: %s", message);
+    // Each target is false or 0, so all 16 bytes of the value must be 0. The
+    // value shares its bytes with the pointer that the decoder followed.
+    static const uint8_t zeros[16] = {0};
+    ok(memcmp(&entry_data.uint128, zeros, sizeof(zeros)) == 0,
+       "all value bytes are 0: %s",
+       message);
+}
+
+// A pointer sets data_size and some bytes of the value. The target of the
+// pointer must not keep them. The boolean sets only one byte of the value,
+// and the uint16 does not set data_size.
+void test_pointer_to_number_or_boolean(int mode, const char *mode_desc) {
+    char *path = bad_database_path(POINTERS_TO_SCALARS_DB);
+    MMDB_s *mmdb = open_ok(path, mode, mode_desc);
+    free(path);
+
+    const char *const boolean_path[] = {"boolean", NULL};
+    const char *const uint16_path[] = {"uint16", NULL};
+    const char *const array_path[] = {"array", "0", NULL};
+    const char *const no_path[] = {NULL};
+    check_pointer_target(mmdb,
+                         mode_desc,
+                         "0.0.0.0",
+                         boolean_path,
+                         MMDB_DATA_TYPE_BOOLEAN,
+                         "boolean in a map");
+    check_pointer_target(mmdb,
+                         mode_desc,
+                         "0.0.0.0",
+                         uint16_path,
+                         MMDB_DATA_TYPE_UINT16,
+                         "uint16 in a map");
+    check_pointer_target(mmdb,
+                         mode_desc,
+                         "0.0.0.0",
+                         array_path,
+                         MMDB_DATA_TYPE_UINT16,
+                         "uint16 in an array");
+    // The records of these two networks point at a pointer.
+    check_pointer_target(mmdb,
+                         mode_desc,
+                         "128.0.0.0",
+                         no_path,
+                         MMDB_DATA_TYPE_BOOLEAN,
+                         "boolean with no path");
+    check_pointer_target(mmdb,
+                         mode_desc,
+                         "192.0.0.0",
+                         no_path,
+                         MMDB_DATA_TYPE_UINT16,
+                         "uint16 with no path");
+
+    MMDB_close(mmdb);
+    free(mmdb);
+}
+
 int main(void) {
     plan(NO_PLAN);
     for_all_modes(&run_tests);
+    for_all_modes(&test_pointer_to_number_or_boolean);
     done_testing();
 }

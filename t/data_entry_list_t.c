@@ -422,8 +422,63 @@ void run_tests(int mode, const char *description) {
     free(mmdb);
 }
 
+// Each value in libmaxminddb-pointers-to-scalars.mmdb is false or 0 and is
+// behind a pointer. A pointer sets data_size and some bytes of the value. The
+// node for the target must not keep them.
+static void check_pointer_targets(MMDB_s *mmdb,
+                                  const char *mode_desc,
+                                  const char *ip,
+                                  int expected_count) {
+    MMDB_lookup_result_s result = lookup_string_ok(
+        mmdb, ip, "libmaxminddb-pointers-to-scalars.mmdb", mode_desc);
+
+    MMDB_entry_data_list_s *entry_data_list = NULL;
+    int status = MMDB_get_entry_data_list(&result.entry, &entry_data_list);
+    cmp_ok(status, "==", MMDB_SUCCESS, "got the entry data list for %s", ip);
+
+    static const uint8_t zeros[16] = {0};
+    int count = 0;
+    for (MMDB_entry_data_list_s *node = entry_data_list; node != NULL;
+         node = node->next) {
+        uint32_t type = node->entry_data.type;
+        if (type != MMDB_DATA_TYPE_BOOLEAN && type != MMDB_DATA_TYPE_UINT16) {
+            continue;
+        }
+        count++;
+        cmp_ok(node->entry_data.data_size,
+               "==",
+               0,
+               "data_size is 0 for value %d of %s",
+               count,
+               ip);
+        ok(memcmp(&node->entry_data.uint128, zeros, sizeof(zeros)) == 0,
+           "all value bytes are 0 for value %d of %s",
+           count,
+           ip);
+    }
+    cmp_ok(count, "==", expected_count, "number of values for %s", ip);
+
+    MMDB_free_entry_data_list(entry_data_list);
+}
+
+void test_pointer_targets(int mode, const char *mode_desc) {
+    char *path = bad_database_path("libmaxminddb-pointers-to-scalars.mmdb");
+    MMDB_s *mmdb = open_ok(path, mode, mode_desc);
+    free(path);
+
+    // A map with a boolean, a uint16, and an array of one uint16.
+    check_pointer_targets(mmdb, mode_desc, "0.0.0.0", 3);
+    // The records of these two networks point at a pointer.
+    check_pointer_targets(mmdb, mode_desc, "128.0.0.0", 1);
+    check_pointer_targets(mmdb, mode_desc, "192.0.0.0", 1);
+
+    MMDB_close(mmdb);
+    free(mmdb);
+}
+
 int main(void) {
     plan(NO_PLAN);
     for_all_modes(&run_tests);
+    for_all_modes(&test_pointer_targets);
     done_testing();
 }

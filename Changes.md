@@ -40,6 +40,21 @@
   and its variants, fail when such a boolean comes before the value that they
   look for. They do not follow a pointer in a value that they skip, so they do
   not check its target.
+- `MMDB_get_value()`, `MMDB_vget_value()`, and `MMDB_aget_value()` now clear
+  `entry_data` when the decode of the first value fails. Previously, `has_data`
+  could stay true after such an error. `MMDB_get_value()` and
+  `MMDB_vget_value()` now also clear `entry_data` when they cannot allocate
+  memory for the lookup path.
+- `MMDB_get_value()` and its variants now zero the members of `entry_data` that
+  the value does not use. Before, `data_size` for a number, and the unused bytes
+  of the value for any type, could hold other data. This occurred when the
+  lookup path had at least one element or the value was behind a pointer.
+- `MMDB_get_entry_data_list()` now zeros the members of `entry_data` that the
+  value does not use when the value is behind a pointer. Before, `data_size` for
+  a number, and the unused bytes of the value for a uint16 or a boolean, held
+  data from the pointer.
+- `mmdblookup` no longer prints "No data was found at the lookup path you
+  provided" for a lookup path that ends at a value at data section offset 0.
 
 ## 1.14.1 - 2026-09-17
 
