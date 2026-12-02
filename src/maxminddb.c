@@ -616,7 +616,7 @@ static int read_metadata(MMDB_s *mmdb) {
         DEBUG_MSGF("unsupported binary_format_major_version %i", major_version);
         return MMDB_UNKNOWN_DATABASE_FORMAT_ERROR;
     }
-    if (MMDB_INVALID_DATA_ERROR == status &&
+    if (status == MMDB_INVALID_DATA_ERROR &&
         has_unsupported_major_version(&metadata_db)) {
         DEBUG_MSG("unsupported binary_format_major_version found by search");
         return MMDB_UNKNOWN_DATABASE_FORMAT_ERROR;
@@ -751,18 +751,18 @@ static bool has_unsupported_major_version(const MMDB_s *const metadata_db) {
                                        metadata_db->data_section_size,
                                        key,
                                        sizeof(key) - 1);
-    if (NULL == found) {
+    if (found == NULL) {
         return false;
     }
 
     uint32_t offset =
         (uint32_t)(found - metadata_db->data_section) + sizeof(key) - 1;
     MMDB_entry_data_s value;
-    if (MMDB_SUCCESS != decode_one_follow(metadata_db, offset, &value) ||
-        MMDB_DATA_TYPE_UINT16 != value.type) {
+    if (decode_one_follow(metadata_db, offset, &value) != MMDB_SUCCESS ||
+        value.type != MMDB_DATA_TYPE_UINT16) {
         return false;
     }
-    return 0 != value.uint16 && 2 != value.uint16;
+    return value.uint16 != 0 && value.uint16 != 2;
 }
 
 static int check_metadata_keys_unique(const MMDB_s *const metadata_db) {
