@@ -309,6 +309,10 @@ static const char **get_options(int argc,
         usage(program, 1, "You must provide a filename with --file");
     }
 
+    if (*thread_count != 0 && *iterations == 0) {
+        usage(program, 1, "--threads needs --benchmark");
+    }
+
     if (*ip_address == NULL && *iterations == 0 && !*ip_file) {
         usage(program, 1, "You must provide an IP address with --ip");
     }

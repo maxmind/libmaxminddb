@@ -144,6 +144,21 @@ _test_stderr(
 );
 
 SKIP: {
+    skip( 'the --threads option does not exist on Windows', 2 )
+        if $^O eq 'MSWin32';
+
+    _test_stderr(
+        [
+            '--file',    "$test_data_dir/GeoIP2-City-Test.mmdb",
+            '--threads', '2', '--ip', '2.125.160.216'
+        ],
+        qr{ERROR: --threads needs --benchmark},
+        1,
+        'error for --threads with no --benchmark'
+    );
+}
+
+SKIP: {
     skip( '/dev/full is not available', 2 ) unless -c '/dev/full';
 
     my $stderr;
