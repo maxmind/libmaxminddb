@@ -104,6 +104,27 @@ _test_stderr(
     'error for bad PI address'
 );
 
+SKIP: {
+    skip( '/dev/full is not available', 2 ) unless -c '/dev/full';
+
+    my $stderr;
+    run3(
+        [
+            $mmdblookup, '--file', "$test_data_dir/GeoIP2-City-Test.mmdb",
+            '--ip',      '2.125.160.216'
+        ],
+        \undef,
+        '/dev/full',
+        \$stderr,
+    );
+    is( $? >> 8, 5, 'exit status when mmdblookup cannot write the record' );
+    like(
+        $stderr,
+        qr/Got an error writing the entry data/,
+        'error when mmdblookup cannot write the record'
+    );
+}
+
 done_testing();
 
 sub _test_stdout {

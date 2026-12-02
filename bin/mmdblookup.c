@@ -538,8 +538,23 @@ static int lookup_and_print(MMDB_s *mmdb,
 
         if (entry_data_list != NULL) {
             fprintf(stdout, "\n");
-            MMDB_dump_entry_data_list(stdout, entry_data_list, 2);
+            status = MMDB_dump_entry_data_list(stdout, entry_data_list, 2);
             fprintf(stdout, "\n");
+            if (status != MMDB_SUCCESS) {
+                fprintf(stderr,
+                        "Got an error printing the entry data - %s\n",
+                        MMDB_strerror(status));
+                exit_code = 5;
+                goto end;
+            }
+            // The dump does not report a failed write.
+            if (fflush(stdout) != 0 || ferror(stdout)) {
+                fprintf(stderr,
+                        "Got an error writing the entry data - %s\n",
+                        strerror(errno));
+                exit_code = 5;
+                goto end;
+            }
         }
     } else {
         fprintf(stderr,

@@ -908,7 +908,15 @@ int main(int argc, char **argv)
         }
 
         if (entry_data_list != NULL) {
-            MMDB_dump_entry_data_list(stdout, entry_data_list, 2);
+            status = MMDB_dump_entry_data_list(stdout, entry_data_list, 2);
+            if (status != MMDB_SUCCESS) {
+                fprintf(
+                    stderr,
+                    "Got an error printing the entry data - %s\n",
+                    MMDB_strerror(status));
+                exit_code = 4;
+                goto end;
+            }
         }
     } else {
         fprintf(

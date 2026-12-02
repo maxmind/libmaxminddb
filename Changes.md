@@ -71,6 +71,8 @@
   the key is not 2, it returns `MMDB_UNKNOWN_DATABASE_FORMAT_ERROR` and not
   `MMDB_INVALID_DATA_ERROR`. The search uses the first match, so it can miss the
   key or find a copy of it in another value.
+- `mmdblookup` now prints an error and exits with status 5 when it cannot print
+  the record. Before, it printed a part of the record and exited with status 0.
 
 ## 1.14.1 - 2026-09-17
 
