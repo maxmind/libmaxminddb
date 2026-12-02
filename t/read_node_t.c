@@ -23,7 +23,7 @@ void run_read_node_tests(MMDB_s *mmdb,
         uint32_t node_number = tests[i][0];
         MMDB_search_node_s node;
         int status = MMDB_read_node(mmdb, node_number, &node);
-        if (MMDB_SUCCESS == status) {
+        if (status == MMDB_SUCCESS) {
             cmp_ok(node.left_record,
                    "==",
                    tests[i][1],

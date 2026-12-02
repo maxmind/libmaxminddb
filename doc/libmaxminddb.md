@@ -434,7 +434,7 @@ code as defined above. Always check this call's return value.
 MMDB_s mmdb;
 int status =
     MMDB_open("/path/to/file.mmdb", MMDB_MODE_MMAP, &mmdb);
-if (MMDB_SUCCESS != status) { ... }
+if (status != MMDB_SUCCESS) { ... }
 ...
 MMDB_close(&mmdb);
 ```
@@ -506,8 +506,8 @@ database. If you have already resolved an address you can call
 int gai_error, mmdb_error;
 MMDB_lookup_result_s result =
     MMDB_lookup_string(&mmdb, "1.2.3.4", &gai_error, &mmdb_error);
-if (0 != gai_error) { ... }
-if (MMDB_SUCCESS != mmdb_error) { ... }
+if (gai_error != 0) { ... }
+if (mmdb_error != MMDB_SUCCESS) { ... }
 
 if (result.found_entry) { ... }
 ```
@@ -553,7 +553,7 @@ Other than not calling `getaddrinfo()` itself, this function is identical to the
 int mmdb_error;
 MMDB_lookup_result_s result =
     MMDB_lookup_sockaddr(&mmdb, address->ai_addr, &mmdb_error);
-if (MMDB_SUCCESS != mmdb_error) { ... }
+if (mmdb_error != MMDB_SUCCESS) { ... }
 
 if (result.found_entry) { ... }
 ```
@@ -619,7 +619,7 @@ MMDB_entry_data_s entry_data;
 int status =
     MMDB_get_value(&result.entry, &entry_data,
                    "names", "en", NULL);
-if (MMDB_SUCCESS != status) { ... }
+if (status != MMDB_SUCCESS) { ... }
 if (entry_data.has_data) { ... }
 ```
 
@@ -698,13 +698,13 @@ MMDB_lookup_result_s result =
 MMDB_entry_data_list_s *entry_data_list, *first;
 int status =
     MMDB_get_entry_data_list(&result.entry, &entry_data_list);
-if (MMDB_SUCCESS != status) { ... }
+if (status != MMDB_SUCCESS) { ... }
 // save this so we can free this data later
 first = entry_data_list;
 
 while (1) {
     MMDB_entry_data_list_s *next = entry_data_list = entry_data_list->next;
-    if (NULL == next) {
+    if (next == NULL) {
         break;
     }
 
@@ -777,7 +777,7 @@ per-call limits as `MMDB_get_entry_data_list()` and returns
     MMDB_entry_data_list_s *entry_data_list, *first;
     int status =
         MMDB_get_metadata_as_entry_data_list(&mmdb, &entry_data_list);
-    if (MMDB_SUCCESS != status) { ... }
+    if (status != MMDB_SUCCESS) { ... }
     first = entry_data_list;
     ... // do something with the data
     MMDB_free_entry_data_list(first);
@@ -863,11 +863,11 @@ int main(int argc, char **argv)
     MMDB_s mmdb;
     int status = MMDB_open(filename, MMDB_MODE_MMAP, &mmdb);
 
-    if (MMDB_SUCCESS != status) {
+    if (status != MMDB_SUCCESS) {
         fprintf(stderr, "\n  Can't open %s - %s\n",
                 filename, MMDB_strerror(status));
 
-        if (MMDB_IO_ERROR == status) {
+        if (status == MMDB_IO_ERROR) {
             fprintf(stderr, "    IO error: %s\n", strerror(errno));
         }
         exit(1);
@@ -877,14 +877,14 @@ int main(int argc, char **argv)
     MMDB_lookup_result_s result =
         MMDB_lookup_string(&mmdb, ip_address, &gai_error, &mmdb_error);
 
-    if (0 != gai_error) {
+    if (gai_error != 0) {
         fprintf(stderr,
                 "\n  Error from getaddrinfo for %s - %s\n\n",
                 ip_address, gai_strerror(gai_error));
         exit(2);
     }
 
-    if (MMDB_SUCCESS != mmdb_error) {
+    if (mmdb_error != MMDB_SUCCESS) {
         fprintf(stderr,
                 "\n  Got an error from libmaxminddb: %s\n\n",
                 MMDB_strerror(mmdb_error));
@@ -898,7 +898,7 @@ int main(int argc, char **argv)
         int status = MMDB_get_entry_data_list(&result.entry,
                                               &entry_data_list);
 
-        if (MMDB_SUCCESS != status) {
+        if (status != MMDB_SUCCESS) {
             fprintf(
                 stderr,
                 "Got an error looking up the entry data - %s\n",
@@ -907,7 +907,7 @@ int main(int argc, char **argv)
             goto end;
         }
 
-        if (NULL != entry_data_list) {
+        if (entry_data_list != NULL) {
             MMDB_dump_entry_data_list(stdout, entry_data_list, 2);
         }
     } else {

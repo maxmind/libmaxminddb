@@ -63,7 +63,7 @@ char *test_database_path(const char *filename) {
 #endif
 
     char *path = malloc(500);
-    assert(NULL != path);
+    assert(path != NULL);
 
     snprintf(path, 500, "%s/%s", test_db_dir, filename);
 
@@ -86,7 +86,7 @@ char *bad_database_path(const char *filename) {
 #endif
 
     char *path = malloc(500);
-    assert(NULL != path);
+    assert(path != NULL);
 
     snprintf(path, 500, "%s/%s", bad_db_dir, filename);
 
@@ -100,7 +100,7 @@ void bad_database_open_fails(const char *filename, int open_status) {
     MMDB_s mmdb;
     int status = MMDB_open(db_file, MMDB_MODE_MMAP, &mmdb);
     cmp_ok(status, "==", open_status, "open status: %s", filename);
-    if (MMDB_SUCCESS == status) {
+    if (status == MMDB_SUCCESS) {
         MMDB_close(&mmdb);
     }
     free(db_file);
@@ -108,7 +108,7 @@ void bad_database_open_fails(const char *filename, int open_status) {
 
 char *dup_entry_string_or_bail(MMDB_entry_data_s entry_data) {
     char *string = mmdb_strndup(entry_data.utf8_string, entry_data.data_size);
-    if (NULL == string) {
+    if (string == NULL) {
         BAIL_OUT("mmdb_strndup failed");
     }
 
@@ -129,13 +129,13 @@ MMDB_s *open_ok(const char *db_file, int mode, const char *mode_desc) {
 
     MMDB_s *mmdb = (MMDB_s *)calloc(1, sizeof(MMDB_s));
 
-    if (NULL == mmdb) {
+    if (mmdb == NULL) {
         BAIL_OUT("could not allocate memory for our MMDB_s struct");
     }
 
     int status = MMDB_open(db_file, (uint32_t)mode, mmdb);
 
-    int is_ok = ok(MMDB_SUCCESS == status,
+    int is_ok = ok(status == MMDB_SUCCESS,
                    "open %s status is success - %s",
                    db_file,
                    mode_desc);
@@ -199,7 +199,7 @@ MMDB_lookup_result_s lookup_sockaddr_ok(MMDB_s *mmdb,
     if (gai_error == 0) {
         result = MMDB_lookup_sockaddr(mmdb, addresses->ai_addr, &mmdb_error);
     }
-    if (NULL != addresses) {
+    if (addresses != NULL) {
         freeaddrinfo(addresses);
     }
 
@@ -216,7 +216,7 @@ void test_lookup_errors(int gai_error,
                         const char *file,
                         const char *mode_desc) {
 
-    int is_ok = ok(0 == gai_error,
+    int is_ok = ok(gai_error == 0,
                    "no getaddrinfo error in call to %s for %s - %s - %s",
                    function,
                    ip,
@@ -229,7 +229,7 @@ void test_lookup_errors(int gai_error,
              gai_strerror(gai_error));
     }
 
-    is_ok = ok(0 == mmdb_error,
+    is_ok = ok(mmdb_error == 0,
                "no MMDB error in call to %s for %s - %s - %s",
                function,
                ip,

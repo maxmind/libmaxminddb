@@ -16,7 +16,7 @@ void run_tests(int mode, const char *mode_desc) {
     MMDB_entry_data_list_s *entry_data_list;
     int status = MMDB_get_entry_data_list(&result.entry, &entry_data_list);
 
-    ok(MMDB_SUCCESS == status, "MMDB_get_entry_data_list is successful");
+    ok(status == MMDB_SUCCESS, "MMDB_get_entry_data_list is successful");
 
     char *dump_output;
     size_t dump_size;
@@ -25,7 +25,7 @@ void run_tests(int mode, const char *mode_desc) {
     fclose(stream);
     MMDB_free_entry_data_list(entry_data_list);
 
-    ok(MMDB_SUCCESS == status,
+    ok(status == MMDB_SUCCESS,
        "MMDB_dump_entry_data_list is successful - %s",
        mode_desc);
 

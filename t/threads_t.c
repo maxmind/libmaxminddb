@@ -153,7 +153,7 @@ void run_ipX_tests(MMDB_s *mmdb,
         }
 
         test_result_s *test_result = (test_result_s *)thread_return;
-        if (NULL != test_result) {
+        if (test_result != NULL) {
             process_result(test_result, pairs[i][1], mode_desc);
             if (test_result->data_type_ok) {
                 free(test_result->data_value);

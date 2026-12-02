@@ -58,7 +58,7 @@ static void write_temp_db(const char *db,
                           char *filename,
                           size_t filename_size) {
     const char *tmpdir = getenv("TMPDIR");
-    if (NULL == tmpdir || '\0' == tmpdir[0]) {
+    if (tmpdir == NULL || tmpdir[0] == '\0') {
         tmpdir = "/tmp";
     }
     int length = snprintf(
@@ -67,15 +67,15 @@ static void write_temp_db(const char *db,
         BAIL_OUT("TMPDIR is too long");
     }
     int fd = mkstemp(filename);
-    if (-1 == fd) {
+    if (fd == -1) {
         BAIL_OUT("could not create a temporary file in %s", tmpdir);
     }
     FILE *fp = fdopen(fd, "wb");
-    if (NULL == fp) {
+    if (fp == NULL) {
         BAIL_OUT("could not open %s for writing", filename);
     }
     size_t written = fwrite(db, 1, size, fp);
-    if (0 != fclose(fp) || written != size) {
+    if (fclose(fp) != 0 || written != size) {
         BAIL_OUT("could not write %s", filename);
     }
 }
@@ -88,11 +88,11 @@ test_open(const char *db, size_t size, int expected, const char *message) {
     MMDB_s mmdb;
     int status = MMDB_open(filename, MMDB_MODE_MMAP, &mmdb);
     cmp_ok(status, "==", expected, message);
-    if (MMDB_SUCCESS == status) {
+    if (status == MMDB_SUCCESS) {
         MMDB_close(&mmdb);
     }
 
-    if (0 != remove(filename)) {
+    if (remove(filename) != 0) {
         BAIL_OUT("could not remove %s", filename);
     }
 }
@@ -112,7 +112,7 @@ static void test_deep_extra_value(size_t arrays, int expected) {
     const size_t head_size = sizeof(head) - 1;
     size_t size = head_size + arrays * 2 + 1;
     char *db = malloc(size);
-    if (NULL == db) {
+    if (db == NULL) {
         BAIL_OUT("could not allocate the deep test database");
     }
     memcpy(db, head, head_size);
@@ -133,7 +133,7 @@ static void test_deep_extra_value(size_t arrays, int expected) {
            expected,
            "MMDB_open status for an extra value with %zu nested arrays",
            arrays);
-    if (MMDB_SUCCESS == status) {
+    if (status == MMDB_SUCCESS) {
         MMDB_entry_data_list_s *list = NULL;
         status = MMDB_get_metadata_as_entry_data_list(&mmdb, &list);
         cmp_ok(status,
@@ -144,7 +144,7 @@ static void test_deep_extra_value(size_t arrays, int expected) {
         MMDB_close(&mmdb);
     }
 
-    if (0 != remove(filename)) {
+    if (remove(filename) != 0) {
         BAIL_OUT("could not remove %s", filename);
     }
 }
@@ -192,7 +192,7 @@ static void test_long_pointer_keys(void) {
 
     size_t size = prefix_size + 3 + keys_size + 2 + blob_size + key_count * 3;
     char *db = malloc(size);
-    if (NULL == db) {
+    if (db == NULL) {
         BAIL_OUT("could not allocate the long-key test database");
     }
     memcpy(db, DB_PREFIX, prefix_size);
@@ -236,7 +236,7 @@ static void test_key_count(bool in_description,
                                          "description";
     size_t size = sizeof(DB_PREFIX) + sizeof(required) + 3 + count * 8;
     char *db = malloc(size);
-    if (NULL == db) {
+    if (db == NULL) {
         BAIL_OUT("could not allocate the key-count test database");
     }
     size_t pos = sizeof(DB_PREFIX) - 1;
@@ -299,7 +299,7 @@ static void test_lookup_after_array_key(void) {
     MMDB_s mmdb;
     int status = MMDB_open(filename, MMDB_MODE_MMAP, &mmdb);
     cmp_ok(status, "==", MMDB_SUCCESS, "MMDB_open opens the array-key record");
-    if (MMDB_SUCCESS == status) {
+    if (status == MMDB_SUCCESS) {
         int gai_error, mmdb_error;
         MMDB_lookup_result_s result =
             MMDB_lookup_string(&mmdb, "1.1.1.1", &gai_error, &mmdb_error);
@@ -314,7 +314,7 @@ static void test_lookup_after_array_key(void) {
         MMDB_close(&mmdb);
     }
 
-    if (0 != remove(filename)) {
+    if (remove(filename) != 0) {
         BAIL_OUT("could not remove %s", filename);
     }
 }
@@ -326,12 +326,12 @@ static void set_major_version(char *db, size_t size, char major_version) {
     const char key[] = "binary_format_major_version";
     size_t version = 0;
     for (size_t i = 0; i + sizeof(key) + 1 < size; i++) {
-        if (0 == memcmp(db + i, key, sizeof(key) - 1)) {
+        if (memcmp(db + i, key, sizeof(key) - 1) == 0) {
             version = i + sizeof(key) - 1 + 1;
             break;
         }
     }
-    if (0 == version || '\x02' != db[version]) {
+    if (version == 0 || db[version] != '\x02') {
         BAIL_OUT("could not find binary_format_major_version in the fixture");
     }
     db[version] = major_version;
@@ -362,7 +362,7 @@ static void test_newer_major_version(void) {
            MMDB_UNKNOWN_DATABASE_FORMAT_ERROR,
            "MMDB_open reports a newer major version after a value of an "
            "unknown type");
-    if (MMDB_SUCCESS == status) {
+    if (status == MMDB_SUCCESS) {
         MMDB_close(&mmdb);
     }
 

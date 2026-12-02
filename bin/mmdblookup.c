@@ -138,7 +138,7 @@ int main(int argc, char **argv) {
         return 0;
     }
 
-    if (0 == iterations) {
+    if (iterations == 0) {
         exit(lookup_and_print(
             &mmdb, ip_address, lookup_path, lookup_path_length, verbose));
     }
@@ -162,7 +162,7 @@ int main(int argc, char **argv) {
 }
 
 static void usage(char *program, int exit_code, const char *error) {
-    if (NULL != error) {
+    if (error != NULL) {
         fprintf(stderr, "\n  *ERROR: %s\n", error);
     }
 
@@ -260,25 +260,25 @@ static const char **get_options(int argc,
 #endif
         int opt_char = getopt_long(argc, argv, optstring, options, &opt_index);
 
-        if (-1 == opt_char) {
+        if (opt_char == -1) {
             break;
         }
 
-        if ('f' == opt_char) {
+        if (opt_char == 'f') {
             *mmdb_file = optarg;
-        } else if ('i' == opt_char) {
+        } else if (opt_char == 'i') {
             *ip_address = optarg;
-        } else if ('v' == opt_char) {
+        } else if (opt_char == 'v') {
             *verbose = 1;
-        } else if ('n' == opt_char) {
+        } else if (opt_char == 'n') {
             version = 1;
-        } else if ('b' == opt_char) {
+        } else if (opt_char == 'b') {
             long const i = strtol(optarg, NULL, 10);
             if (i > INT_MAX) {
                 usage(program, 1, "iterations exceeds maximum value");
             }
             *iterations = (int)i;
-        } else if ('h' == opt_char || '?' == opt_char) {
+        } else if (opt_char == 'h' || opt_char == '?') {
             help = 1;
         } else if (opt_char == 't') {
             long const i = strtol(optarg, NULL, 10);
@@ -300,7 +300,7 @@ static const char **get_options(int argc,
         exit(0);
     }
 
-    if (NULL == *mmdb_file) {
+    if (*mmdb_file == NULL) {
         usage(program, 1, "You must provide a filename with --file");
     }
 
@@ -328,11 +328,11 @@ static MMDB_s open_or_die(const char *fname) {
     MMDB_s mmdb;
     int status = MMDB_open(fname, MMDB_MODE_MMAP, &mmdb);
 
-    if (MMDB_SUCCESS != status) {
+    if (status != MMDB_SUCCESS) {
         fprintf(
             stderr, "\n  Can't open %s - %s\n", fname, MMDB_strerror(status));
 
-        if (MMDB_IO_ERROR == status) {
+        if (status == MMDB_IO_ERROR) {
             fprintf(stderr, "    IO error: %s\n", strerror(errno));
         }
 
@@ -519,7 +519,7 @@ static int lookup_and_print(MMDB_s *mmdb,
         if (lookup_path_length) {
             MMDB_entry_data_s entry_data;
             status = MMDB_aget_value(&result.entry, &entry_data, lookup_path);
-            if (MMDB_SUCCESS == status) {
+            if (status == MMDB_SUCCESS) {
                 MMDB_entry_s entry = {.mmdb = mmdb,
                                       .offset = entry_data.offset};
                 status = MMDB_get_entry_data_list(&entry, &entry_data_list);
@@ -528,7 +528,7 @@ static int lookup_and_print(MMDB_s *mmdb,
             status = MMDB_get_entry_data_list(&result.entry, &entry_data_list);
         }
 
-        if (MMDB_SUCCESS != status) {
+        if (status != MMDB_SUCCESS) {
             fprintf(stderr,
                     "Got an error looking up the entry data - %s\n",
                     MMDB_strerror(status));
@@ -536,7 +536,7 @@ static int lookup_and_print(MMDB_s *mmdb,
             goto end;
         }
 
-        if (NULL != entry_data_list) {
+        if (entry_data_list != NULL) {
             fprintf(stdout, "\n");
             MMDB_dump_entry_data_list(stdout, entry_data_list, 2);
             fprintf(stdout, "\n");
@@ -573,7 +573,7 @@ static int benchmark(MMDB_s *mmdb, int iterations) {
             int status =
                 MMDB_get_entry_data_list(&result.entry, &entry_data_list);
 
-            if (MMDB_SUCCESS != status) {
+            if (status != MMDB_SUCCESS) {
                 fprintf(stderr,
                         "Got an error looking up the entry data - %s\n",
                         MMDB_strerror(status));
@@ -606,7 +606,7 @@ static MMDB_lookup_result_s lookup_or_die(MMDB_s *mmdb, const char *ipstr) {
     MMDB_lookup_result_s result =
         MMDB_lookup_string(mmdb, ipstr, &gai_error, &mmdb_error);
 
-    if (0 != gai_error) {
+    if (gai_error != 0) {
 #ifdef _WIN32
         char const *const strerr = gai_strerrorA(gai_error);
 #else
@@ -619,7 +619,7 @@ static MMDB_lookup_result_s lookup_or_die(MMDB_s *mmdb, const char *ipstr) {
         exit(3);
     }
 
-    if (MMDB_SUCCESS != mmdb_error) {
+    if (mmdb_error != MMDB_SUCCESS) {
         fprintf(stderr,
                 "\n  Got an error from the maxminddb library: %s\n\n",
                 MMDB_strerror(mmdb_error));

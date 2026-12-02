@@ -84,14 +84,14 @@ static void test_bad_data_files(void) {
         int status = MMDB_open(path, MMDB_MODE_MMAP, &mmdb);
         free(path);
         cmp_ok(status, "==", MMDB_SUCCESS, "MMDB_open opens %s", filename);
-        if (MMDB_SUCCESS != status) {
+        if (status != MMDB_SUCCESS) {
             continue;
         }
 
         int gai_error, mmdb_error;
         MMDB_lookup_result_s result =
             MMDB_lookup_string(&mmdb, "1.1.1.1", &gai_error, &mmdb_error);
-        ok(0 == gai_error && MMDB_SUCCESS == mmdb_error && result.found_entry,
+        ok(gai_error == 0 && mmdb_error == MMDB_SUCCESS && result.found_entry,
            "lookup found the record in %s",
            filename);
 
@@ -136,7 +136,7 @@ static void check_entry_data_list(const char *section,
 
     int status = MMDB_get_entry_data_list(&entry, &entry_data_list);
     cmp_ok(status, "==", expected_status, "status: %s", message);
-    if (MMDB_SUCCESS == expected_status && MMDB_SUCCESS == status) {
+    if (expected_status == MMDB_SUCCESS && status == MMDB_SUCCESS) {
         cmp_ok(entry_data_list->entry_data.type,
                "==",
                expected_type,
@@ -152,7 +152,7 @@ static void check_entry_data_list(const char *section,
 // any read past its end.
 static uint8_t *make_section(const char *section, size_t size) {
     uint8_t *data = malloc(size);
-    if (NULL == data) {
+    if (data == NULL) {
         BAIL_OUT("could not allocate section");
     }
     memcpy(data, section, size);
