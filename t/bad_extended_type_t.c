@@ -1,42 +1,25 @@
 #include "maxminddb_test_helper.h"
 
-// Copies section into a heap buffer of the exact size, so a sanitizer reports
-// any read past its end.
-static uint8_t *make_section(const char *section, size_t size) {
-    uint8_t *data = malloc(size);
-    if (NULL == data) {
-        BAIL_OUT("could not allocate section");
-    }
-    memcpy(data, section, size);
-    return data;
-}
-
+void test_extended_type_range(void);
+void test_extended_type_in_skipped_value(void);
+static void test_bad_data_files(void);
 static void check_entry_data_list(const char *section,
                                   size_t size,
                                   int expected_status,
                                   int expected_type,
-                                  const char *message) {
-    uint8_t *data = make_section(section, size);
-    MMDB_s mmdb = {.data_section = data, .data_section_size = (uint32_t)size};
-    MMDB_entry_s entry = {.mmdb = &mmdb, .offset = 0};
-    MMDB_entry_data_list_s *entry_data_list = NULL;
-
-    int status = MMDB_get_entry_data_list(&entry, &entry_data_list);
-    cmp_ok(status, "==", expected_status, "status: %s", message);
-    if (MMDB_SUCCESS == expected_status && MMDB_SUCCESS == status) {
-        cmp_ok(entry_data_list->entry_data.type,
-               "==",
-               expected_type,
-               "type: %s",
-               message);
-    }
-
-    MMDB_free_entry_data_list(entry_data_list);
-    free(data);
-}
+                                  const char *message);
+static uint8_t *make_section(const char *section, size_t size);
 
 #define CHECK_ENTRY_DATA_LIST(section, status, type, message)                  \
     check_entry_data_list(section, sizeof(section) - 1, status, type, message)
+
+int main(void) {
+    plan(NO_PLAN);
+    test_extended_type_range();
+    test_extended_type_in_skipped_value();
+    test_bad_data_files();
+    done_testing();
+}
 
 void test_extended_type_range(void) {
     // The control byte 0x00 is an extended type with a size of 0. The
@@ -141,10 +124,37 @@ static void test_bad_data_files(void) {
     }
 }
 
-int main(void) {
-    plan(NO_PLAN);
-    test_extended_type_range();
-    test_extended_type_in_skipped_value();
-    test_bad_data_files();
-    done_testing();
+static void check_entry_data_list(const char *section,
+                                  size_t size,
+                                  int expected_status,
+                                  int expected_type,
+                                  const char *message) {
+    uint8_t *data = make_section(section, size);
+    MMDB_s mmdb = {.data_section = data, .data_section_size = (uint32_t)size};
+    MMDB_entry_s entry = {.mmdb = &mmdb, .offset = 0};
+    MMDB_entry_data_list_s *entry_data_list = NULL;
+
+    int status = MMDB_get_entry_data_list(&entry, &entry_data_list);
+    cmp_ok(status, "==", expected_status, "status: %s", message);
+    if (MMDB_SUCCESS == expected_status && MMDB_SUCCESS == status) {
+        cmp_ok(entry_data_list->entry_data.type,
+               "==",
+               expected_type,
+               "type: %s",
+               message);
+    }
+
+    MMDB_free_entry_data_list(entry_data_list);
+    free(data);
+}
+
+// Copies section into a heap buffer of the exact size, so a sanitizer reports
+// any read past its end.
+static uint8_t *make_section(const char *section, size_t size) {
+    uint8_t *data = malloc(size);
+    if (NULL == data) {
+        BAIL_OUT("could not allocate section");
+    }
+    memcpy(data, section, size);
+    return data;
 }
