@@ -315,9 +315,14 @@ static void check_record(const char *filename, const char *path_element) {
     int gai_error, mmdb_error;
     MMDB_lookup_result_s result =
         MMDB_lookup_string(&mmdb, "1.1.1.1", &gai_error, &mmdb_error);
-    ok(gai_error == 0 && mmdb_error == MMDB_SUCCESS && result.found_entry,
-       "lookup found the record in %s",
-       filename);
+    // With no record, the entry has offset 0, and the checks below would
+    // decode the data at that offset.
+    if (!ok(gai_error == 0 && mmdb_error == MMDB_SUCCESS && result.found_entry,
+            "lookup found the record in %s",
+            filename)) {
+        MMDB_close(&mmdb);
+        return;
+    }
 
     MMDB_entry_data_list_s *entry_data_list = NULL;
     status = MMDB_get_entry_data_list(&result.entry, &entry_data_list);
