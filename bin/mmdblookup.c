@@ -40,6 +40,8 @@ static const char **get_options(int argc,
                                 int *const thread_count,
                                 char **const ip_file);
 static int parse_count(char *program, const char *option, const char *value);
+static void
+bad_option(char *program, int argc, char **argv, const char *problem);
 static MMDB_s open_or_die(const char *fname);
 static void dump_meta(MMDB_s *mmdb);
 static bool lookup_from_file(MMDB_s *const mmdb,
@@ -250,15 +252,19 @@ static const char **get_options(int argc,
 #endif
             {"ip-file", required_argument, 0, 'I'},
             {"help", no_argument, 0, 'h'},
-            {"?", no_argument, 0, 1},
+            {"?", no_argument, 0, 'h'},
             {0, 0, 0, 0}};
 
+        // The ':' at the start makes getopt_long return ':' for a missing
+        // argument, and '?' only for an option that it does not know. '?' is
+        // not in the list, so -? is such an option and optopt identifies it.
         int opt_index;
 #ifdef _WIN32
-        char const *const optstring = "f:i:b:I:vnh?";
+        char const *const optstring = ":f:i:b:I:vnh";
 #else
-        char const *const optstring = "f:i:b:t:I:vnh?";
+        char const *const optstring = ":f:i:b:t:I:vnh";
 #endif
+        opterr = 0;
         int opt_char = getopt_long(argc, argv, optstring, options, &opt_index);
 
         if (opt_char == -1) {
@@ -275,8 +281,14 @@ static const char **get_options(int argc,
             version = 1;
         } else if (opt_char == 'b') {
             *iterations = parse_count(program, "--benchmark", optarg);
-        } else if (opt_char == 'h' || opt_char == '?') {
+        } else if (opt_char == 'h') {
             help = 1;
+        } else if (opt_char == '?' && optopt == '?') {
+            help = 1;
+        } else if (opt_char == '?') {
+            bad_option(program, argc, argv, "Unknown option");
+        } else if (opt_char == ':') {
+            bad_option(program, argc, argv, "Missing argument for option");
         } else if (opt_char == 't') {
             *thread_count = parse_count(program, "--threads", optarg);
         } else if (opt_char == 'I') {
@@ -334,6 +346,22 @@ static int parse_count(char *program, const char *option, const char *value) {
         usage(program, 1, error);
     }
     return (int)count;
+}
+
+// Prints the usage with an error for the option that getopt_long rejected,
+// and exits. optopt is the character of that option, or 0 for a long option
+// that getopt_long does not know.
+static void
+bad_option(char *program, int argc, char **argv, const char *problem) {
+    char error[256];
+    if (optopt != 0) {
+        snprintf(error, sizeof(error), "%s: -%c", problem, optopt);
+    } else if (optind >= 1 && optind <= argc && argv[optind - 1] != NULL) {
+        snprintf(error, sizeof(error), "%s: %s", problem, argv[optind - 1]);
+    } else {
+        snprintf(error, sizeof(error), "%s", problem);
+    }
+    usage(program, 1, error);
 }
 
 static MMDB_s open_or_die(const char *fname) {

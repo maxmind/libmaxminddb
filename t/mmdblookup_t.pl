@@ -24,7 +24,7 @@ my $test_data_dir = "$Bin/maxmind-db/test-data";
     ok( -x $mmdblookup, 'mmdblookup script is executable' );
 }
 
-for my $arg (qw( -h -? --help )) {
+for my $arg (qw( -h -? --help --? -?v -v? )) {
     _test_stdout(
         [$arg],
         qr{mmdblookup --file.+This application accepts the following options:}s,
@@ -40,6 +40,30 @@ _test_both(
     1,
     "help output with no CLI options"
 );
+
+_test_both(
+    [qw( --no-such-option )],
+    qr{mmdblookup --file.+This application accepts the following options:}s,
+    qr{ERROR: Unknown option: --no-such-option},
+    1,
+    'help output and an error for a long option that mmdblookup does not know'
+);
+
+_test_stderr(
+    [qw( -x )],
+    qr{ERROR: Unknown option: -x},
+    1,
+    'error for a short option that mmdblookup does not know'
+);
+
+for my $arg (qw( -f --file -i )) {
+    _test_stderr(
+        [$arg],
+        qr{ERROR: Missing argument for option: -[fi]},
+        1,
+        "error for $arg with no argument"
+    );
+}
 
 _test_stderr(
     [qw( --file foo )],

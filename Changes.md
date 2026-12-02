@@ -73,6 +73,9 @@
   key or find a copy of it in another value.
 - `mmdblookup` now prints an error and exits with status 5 when it cannot print
   the record. Before, it printed a part of the record and exited with status 0.
+- `mmdblookup --?` now prints the help. Before, it reported a missing `--file`.
+  `mmdblookup` now exits with status 1 for an option that it does not know or
+  that has no argument. Before, it printed the help and exited with status 0.
 
 ## 1.14.1 - 2026-09-17
 
