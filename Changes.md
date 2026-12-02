@@ -66,6 +66,11 @@
   Previously, it returned such a value with the type `MMDB_DATA_TYPE_CONTAINER`
   or `MMDB_DATA_TYPE_END_MARKER`. `MMDB_open()` can now fail on a database whose
   metadata contains such a value.
+- When `MMDB_open()` cannot decode the metadata, it now searches the metadata
+  for the bytes of the `binary_format_major_version` key. If the version after
+  the key is not 2, it returns `MMDB_UNKNOWN_DATABASE_FORMAT_ERROR` and not
+  `MMDB_INVALID_DATA_ERROR`. The search uses the first match, so it can miss the
+  key or find a copy of it in another value.
 
 ## 1.14.1 - 2026-09-17
 
