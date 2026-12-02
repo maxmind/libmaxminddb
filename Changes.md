@@ -76,6 +76,8 @@
 - `mmdblookup --?` now prints the help. Before, it reported a missing `--file`.
   `mmdblookup` now exits with status 1 for an option that it does not know or
   that has no argument. Before, it printed the help and exited with status 0.
+- Fixed a memory leak in `MMDB_open()` when the allocation for the first
+  description in the metadata fails.
 
 ## 1.14.1 - 2026-09-17
 

@@ -322,6 +322,7 @@ int MMDB_open(const char *const filename, uint32_t flags, MMDB_s *const mmdb) {
     mmdb->metadata.languages.count = 0;
     mmdb->metadata.languages.names = NULL;
     mmdb->metadata.description.count = 0;
+    mmdb->metadata.description.descriptions = NULL;
 
     mmdb->filename = mmdb_strdup(filename);
     if (mmdb->filename == NULL) {
@@ -2349,7 +2350,9 @@ static void free_languages_metadata(MMDB_s *mmdb) {
 }
 
 static void free_descriptions_metadata(MMDB_s *mmdb) {
-    if (!mmdb->metadata.description.count) {
+    // The array can exist with a count of 0, when the allocation of its first
+    // element failed.
+    if (mmdb->metadata.description.descriptions == NULL) {
         return;
     }
 
