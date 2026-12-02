@@ -120,6 +120,16 @@ sudo apt update
 sudo apt install libmaxminddb0 libmaxminddb-dev mmdb-bin
 ```
 
+## On openSUSE
+
+libmaxminddb is available from the official openSUSE repositories. Install it by
+running:
+
+```bash
+sudo zypper refresh
+sudo zypper install libmaxminddb0 libmaxminddb-devel mmdblookup
+```
+
 ## On macOS via Homebrew or MacPorts
 
 You can install libmaxminddb on macOS using [Homebrew](https://brew.sh):
