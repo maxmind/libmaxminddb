@@ -762,7 +762,7 @@ static bool has_unsupported_major_version(const MMDB_s *const metadata_db) {
         value.type != MMDB_DATA_TYPE_UINT16) {
         return false;
     }
-    return value.uint16 != 0 && value.uint16 != 2;
+    return value.uint16 != 2;
 }
 
 static int check_metadata_keys_unique(const MMDB_s *const metadata_db) {

@@ -321,13 +321,9 @@ static void test_lookup_after_array_key(void) {
 
 // Major version 3 metadata with an extra value that this version cannot
 // decode. MMDB_open must report the unknown format, not the bad value.
-static void test_newer_major_version(void) {
-    char db[] = DB_PREFIX "\xEA" REQUIRED_METADATA_KEYS "\x45"
-                          "extra"
-                          "\x44"
-                          "ab";
+// Changes the major version in db from 2 to the given value.
+static void set_major_version(char *db, size_t size, char major_version) {
     const char key[] = "binary_format_major_version";
-    size_t size = sizeof(db) - 1;
     size_t version = 0;
     for (size_t i = 0; i + sizeof(key) + 1 < size; i++) {
         if (0 == memcmp(db + i, key, sizeof(key) - 1)) {
@@ -338,7 +334,16 @@ static void test_newer_major_version(void) {
     if (0 == version || '\x02' != db[version]) {
         BAIL_OUT("could not find binary_format_major_version in the fixture");
     }
-    db[version] = '\x03';
+    db[version] = major_version;
+}
+
+static void test_newer_major_version(void) {
+    char db[] = DB_PREFIX "\xEA" REQUIRED_METADATA_KEYS "\x45"
+                          "extra"
+                          "\x44"
+                          "ab";
+    size_t size = sizeof(db) - 1;
+    set_major_version(db, size, '\x03');
 
     test_open(db,
               size,
@@ -370,6 +375,19 @@ static void test_newer_major_version(void) {
               MMDB_INVALID_DATA_ERROR,
               "MMDB_open reports invalid data for major version 2 with a "
               "value of an unknown type");
+
+    // With major version 0, the same metadata is not version 2.
+    char zero[] = DB_PREFIX "\xEA"
+                            "\x43"
+                            "new"
+                            "\x02\x09"
+                            "ab" REQUIRED_METADATA_KEYS;
+    set_major_version(zero, sizeof(zero) - 1, '\x00');
+    test_open(zero,
+              sizeof(zero) - 1,
+              MMDB_UNKNOWN_DATABASE_FORMAT_ERROR,
+              "MMDB_open reports an unknown format for major version 0 with "
+              "a value of an unknown type");
 }
 
 int main(void) {
