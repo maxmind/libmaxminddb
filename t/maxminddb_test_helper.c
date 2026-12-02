@@ -106,6 +106,17 @@ void bad_database_open_fails(const char *filename, int open_status) {
     free(db_file);
 }
 
+// Copies section into a heap buffer of the exact size, so a sanitizer reports
+// any read past its end. The caller must free the buffer.
+uint8_t *make_section(const char *section, size_t size) {
+    uint8_t *data = malloc(size);
+    if (data == NULL) {
+        BAIL_OUT("could not allocate section");
+    }
+    memcpy(data, section, size);
+    return data;
+}
+
 char *dup_entry_string_or_bail(MMDB_entry_data_s entry_data) {
     char *string = mmdb_strndup(entry_data.utf8_string, entry_data.data_size);
     if (string == NULL) {
