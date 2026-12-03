@@ -950,6 +950,12 @@ static int populate_languages_metadata(MMDB_s *mmdb,
         array_size, SIZE_MAX / sizeof(char *), MMDB_INVALID_METADATA_ERROR);
 
     mmdb->metadata.languages.count = 0;
+    if (array_size == 0) {
+        // calloc() can return NULL for a zero size.
+        mmdb->metadata.languages.names = NULL;
+        MMDB_free_entry_data_list(first_member);
+        return MMDB_SUCCESS;
+    }
     mmdb->metadata.languages.names = calloc(array_size, sizeof(char *));
     if (mmdb->metadata.languages.names == NULL) {
         MMDB_free_entry_data_list(first_member);
@@ -1054,11 +1060,7 @@ static int populate_description_metadata(MMDB_s *mmdb,
 
         member = member->next;
 
-        if (member->entry_data.type != MMDB_DATA_TYPE_UTF8_STRING) {
-            status = MMDB_INVALID_METADATA_ERROR;
-            goto cleanup;
-        }
-
+        // MMDB_get_entry_data_list() returns only string keys.
         keys[i] = metadata_key(member->entry_data.utf8_string,
                                member->entry_data.data_size);
         mmdb->metadata.description.descriptions[i]->language = mmdb_strndup(
@@ -1640,12 +1642,11 @@ static int skip_map_or_array(const MMDB_s *const mmdb,
         while (size-- > 0) {
             CHECKED_DECODE_ONE(
                 mmdb, entry_data->offset_to_next, entry_data); // key
-            // Keys must be strings. This loop skips only a key's header, so
-            // the contents of a map or array key would be read as the keys and
-            // values that follow it.
-            if (entry_data->type == MMDB_DATA_TYPE_MAP ||
-                entry_data->type == MMDB_DATA_TYPE_ARRAY) {
-                DEBUG_MSG("map key is a map or an array");
+            // Keys must be strings. This loop does not follow a pointer key,
+            // so it does not check the type of the target.
+            if (entry_data->type != MMDB_DATA_TYPE_UTF8_STRING &&
+                entry_data->type != MMDB_DATA_TYPE_POINTER) {
+                DEBUG_MSG("map key is not a UTF-8 string");
                 return MMDB_INVALID_DATA_ERROR;
             }
             CHECKED_DECODE_ONE(
@@ -2129,6 +2130,10 @@ static int get_entry_data_list(const MMDB_s *const mmdb,
                 if (status != MMDB_SUCCESS) {
                     DEBUG_MSG("get_entry_data_list on map key failed.");
                     return status;
+                }
+                if (list_key->entry_data.type != MMDB_DATA_TYPE_UTF8_STRING) {
+                    DEBUG_MSG("map key is not a UTF-8 string");
+                    return MMDB_INVALID_DATA_ERROR;
                 }
 
                 offset = list_key->entry_data.offset_to_next;

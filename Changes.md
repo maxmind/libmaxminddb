@@ -16,9 +16,22 @@
   `MMDB_INVALID_METADATA_ERROR`. Some of these databases opened before. Metadata
   whose root is not a map now causes `MMDB_INVALID_METADATA_ERROR`.
 - `MMDB_get_value()` and its variants, and `MMDB_open()`, now return
-  `MMDB_INVALID_DATA_ERROR` when they skip a nested map whose key is a map or an
-  array. Before, they skipped only the key's header and read the data after it
-  out of step. A lookup could return the wrong value.
+  `MMDB_INVALID_DATA_ERROR` when they skip a nested map that has a key that is
+  not a UTF-8 string. Before, they accepted such a key. For a key that was a map
+  or an array, they skipped only the key's header and read the data after it out
+  of step, so a lookup could return the wrong value. They do not follow a
+  pointer key in a map that they skip, so they do not check its target.
+- `MMDB_get_entry_data_list()` and `MMDB_get_metadata_as_entry_data_list()` now
+  return `MMDB_INVALID_DATA_ERROR` when a map key is not a UTF-8 string, as the
+  MaxMind DB specification requires. Before, they added the key to the list with
+  its original type, and a caller that read the key as a string read the wrong
+  union member. `MMDB_open()` now returns `MMDB_INVALID_DATA_ERROR`, not
+  `MMDB_INVALID_METADATA_ERROR`, for such a key in the `description` or
+  `languages` metadata.
+- `MMDB_open()` no longer calls `calloc()` with a zero size for an empty
+  `languages` array. On a platform where that call returns `NULL`, the open
+  failed with `MMDB_OUT_OF_MEMORY_ERROR`. `metadata.languages.names` is now
+  `NULL` when `metadata.languages.count` is 0.
 - Fixed an out-of-bounds read when a value in a metadata section of one or two
   bytes declares a size that needs more size bytes than the section holds.
   `MMDB_open()` now returns `MMDB_INVALID_DATA_ERROR` for such a database.

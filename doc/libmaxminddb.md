@@ -176,8 +176,9 @@ The `ip_version` member should always be `4` or `6`. The
 `binary_format_major_version` should always be `2`.
 
 There is no requirement that the database metadata include languages or
-descriptions, so the `count` for these parts of the metadata can be zero. All of
-the other `MMDB_metadata_s` fields should be populated.
+descriptions, so the `count` for these parts of the metadata can be zero. When
+the `count` is zero, the `names` or `descriptions` pointer is `NULL`. All of the
+other `MMDB_metadata_s` fields should be populated.
 
 ## `MMDB_lookup_result_s`
 
@@ -384,7 +385,7 @@ status codes are:
 - `MMDB_OUT_OF_MEMORY_ERROR` - a memory allocation call (`malloc`, etc.) failed.
 - `MMDB_INVALID_DATA_ERROR` - an entry in the data section contains invalid
   data. For example, a `uint16` field is claiming to be more than 2 bytes long,
-  a map has a key that is a map or an array, or a value has an unknown or
+  a map has a key that is not a UTF-8 string, or a value has an unknown or
   deprecated type. The database is probably damaged or was generated
   incorrectly.
 - `MMDB_INVALID_LOOKUP_PATH_ERROR` - The lookup path passed to `MMDB_get_value`,
@@ -470,7 +471,9 @@ byte, so keys that differ only after a NUL count as repeated.
 
 If a top-level metadata key or value is malformed, this function returns
 `MMDB_INVALID_DATA_ERROR`. It does not follow pointers in values that it does
-not use, so it does not detect a bad pointer target there.
+not use, so it does not detect a bad pointer target there. If a map key in the
+`description` or `languages` value is not a UTF-8 string, this function also
+returns `MMDB_INVALID_DATA_ERROR`.
 
 If the search tree and the 16-byte data section separator do not fit before the
 metadata marker, this function returns `MMDB_INVALID_METADATA_ERROR`.
@@ -648,8 +651,9 @@ calls.
 For each of the three functions, the return value is a status code as defined
 above.
 
-Map keys must be strings. If a lookup skips a nested map whose key is a map or
-an array, these functions return `MMDB_INVALID_DATA_ERROR`.
+Map keys must be strings. If a lookup skips a nested map that has a key of
+another type, these functions return `MMDB_INVALID_DATA_ERROR`. They do not
+follow a pointer key in a map that they skip, so they do not check its target.
 
 ## `MMDB_get_entry_data_list()`
 
@@ -666,6 +670,10 @@ returned by `MMDB_lookup_string()` or `MMDB_lookup_sockaddr()`.
 This function allows you to get all of the data for a complex data structure at
 once, rather than looking up each piece using repeated calls to
 `MMDB_get_value()`.
+
+If a map key is not a UTF-8 string, this function returns
+`MMDB_INVALID_DATA_ERROR`. If such a key exceeds a decoder limit, for example a
+key that is a large array, it returns `MMDB_DECODER_LIMIT_ERROR`.
 
 A crafted database can make a full decode expensive, so this function bounds the
 work and the caller-visible payload. Each call decodes at most 65,536 list
@@ -772,6 +780,8 @@ This function allows you to retrieve the database metadata as a linked list of
 with the metadata than using the metadata structure directly. It uses the same
 per-call limits as `MMDB_get_entry_data_list()` and returns
 `MMDB_DECODER_LIMIT_ERROR` if the complete metadata list exceeds any of them.
+Like that function, it returns `MMDB_INVALID_DATA_ERROR` when a map key is not a
+UTF-8 string.
 
 ```c
     MMDB_entry_data_list_s *entry_data_list, *first;

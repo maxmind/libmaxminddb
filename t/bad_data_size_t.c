@@ -94,11 +94,7 @@ void test_truncated_size_in_tiny_section(void) {
 static void check_tiny_section(const char *section,
                                uint32_t section_size,
                                const char *message) {
-    uint8_t *data = malloc(section_size);
-    if (data == NULL) {
-        BAIL_OUT("could not allocate section");
-    }
-    memcpy(data, section, section_size);
+    uint8_t *data = make_section(section, section_size);
 
     MMDB_s mmdb = {.data_section = data, .data_section_size = section_size};
     MMDB_entry_s entry = {.mmdb = &mmdb, .offset = 0};
