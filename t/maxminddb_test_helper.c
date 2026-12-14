@@ -17,6 +17,7 @@
     #include <unistd.h>
 #endif
 
+static const char *vector_field(const char *line, const char *key);
 static char *maxmind_db_path(const char *dir, const char *filename);
 
 void for_all_record_sizes(const char *filename_fmt,
@@ -59,6 +60,47 @@ char *bad_database_path(const char *filename) {
 
 char *conformance_lookup_path(const char *filename) {
     return maxmind_db_path("conformance/lookup", filename);
+}
+
+bool vector_string_field(const char *line,
+                         const char *key,
+                         char *value,
+                         size_t size) {
+    const char *start = vector_field(line, key);
+    if (start == NULL || *start != '"') {
+        return false;
+    }
+    start++;
+    const char *end = strchr(start, '"');
+    if (end == NULL || (size_t)(end - start) >= size) {
+        return false;
+    }
+    memcpy(value, start, (size_t)(end - start));
+    value[end - start] = '\0';
+    return true;
+}
+
+bool vector_int_field(const char *line, const char *key, long *value) {
+    const char *start = vector_field(line, key);
+    if (start == NULL) {
+        return false;
+    }
+    char *end;
+    *value = strtol(start, &end, 10);
+    return end != start;
+}
+
+// Returns the text after the key in line, or NULL if line does not have the
+// key. Each line is one JSON object. Its values are strings without escape
+// sequences and integers, so a search for the key is sufficient.
+static const char *vector_field(const char *line, const char *key) {
+    char pattern[32];
+    snprintf(pattern, sizeof(pattern), "\"%s\":", key);
+    const char *found = strstr(line, pattern);
+    if (found == NULL) {
+        return NULL;
+    }
+    return found + strlen(pattern);
 }
 
 // Returns the path of filename in the directory dir of the MaxMind-DB

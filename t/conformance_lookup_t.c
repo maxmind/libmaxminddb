@@ -11,10 +11,6 @@ typedef struct vector_s {
 } vector_s;
 
 static bool parse_vector(const char *line, vector_s *vector);
-static bool
-string_field(const char *line, const char *key, char *value, size_t size);
-static bool int_field(const char *line, const char *key, long *value);
-static const char *field(const char *line, const char *key);
 static void test_vector(const vector_s *vector);
 
 int main(void) {
@@ -48,64 +44,26 @@ static bool parse_vector(const char *line, vector_s *vector) {
     vector->depth = 0;
     vector->offset = 0;
 
-    if (!string_field(
+    if (!vector_string_field(
             line, "database", vector->database, sizeof(vector->database)) ||
-        !string_field(
+        !vector_string_field(
             line, "address", vector->address, sizeof(vector->address)) ||
-        !string_field(line, "result", vector->result, sizeof(vector->result))) {
+        !vector_string_field(
+            line, "result", vector->result, sizeof(vector->result))) {
         return false;
     }
 
     if (strcmp(vector->result, "error") == 0) {
         return true;
     }
-    if (!int_field(line, "depth", &vector->depth)) {
+    if (!vector_int_field(line, "depth", &vector->depth)) {
         return false;
     }
     if (strcmp(vector->result, "empty") == 0) {
         return true;
     }
     return strcmp(vector->result, "data") == 0 &&
-           int_field(line, "offset", &vector->offset);
-}
-
-static bool
-string_field(const char *line, const char *key, char *value, size_t size) {
-    const char *start = field(line, key);
-    if (start == NULL || *start != '"') {
-        return false;
-    }
-    start++;
-    const char *end = strchr(start, '"');
-    if (end == NULL || (size_t)(end - start) >= size) {
-        return false;
-    }
-    memcpy(value, start, (size_t)(end - start));
-    value[end - start] = '\0';
-    return true;
-}
-
-static bool int_field(const char *line, const char *key, long *value) {
-    const char *start = field(line, key);
-    if (start == NULL) {
-        return false;
-    }
-    char *end;
-    *value = strtol(start, &end, 10);
-    return end != start;
-}
-
-// Returns the text after the key in line, or NULL if line does not have the
-// key. Each line is one JSON object. Its values are strings without escape
-// sequences and integers, so a search for the key is sufficient.
-static const char *field(const char *line, const char *key) {
-    char pattern[32];
-    snprintf(pattern, sizeof(pattern), "\"%s\":", key);
-    const char *found = strstr(line, pattern);
-    if (found == NULL) {
-        return NULL;
-    }
-    return found + strlen(pattern);
+           vector_int_field(line, "offset", &vector->offset);
 }
 
 static void test_vector(const vector_s *vector) {

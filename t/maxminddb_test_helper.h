@@ -50,6 +50,11 @@ extern void for_all_modes(void (*tests)(int mode, const char *description));
 extern char *test_database_path(const char *filename);
 extern char *bad_database_path(const char *filename);
 extern char *conformance_lookup_path(const char *filename);
+extern bool vector_string_field(const char *line,
+                                const char *key,
+                                char *value,
+                                size_t size);
+extern bool vector_int_field(const char *line, const char *key, long *value);
 extern void bad_database_open_fails(const char *filename, int open_status);
 extern uint8_t *make_section(const char *section, size_t size);
 extern char *dup_entry_string_or_bail(MMDB_entry_data_s entry_data);
