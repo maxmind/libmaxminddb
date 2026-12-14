@@ -2,14 +2,20 @@ name: Run CBMC
 on:
   push:
   pull_request:
+  schedule:
+    - cron: '17 21 * * SUN'
 permissions: {}
 jobs:
   cbmc:
     name: CBMC harnesses
     runs-on: ubuntu-24.04
+    timeout-minutes: 90
     env:
       CBMC_VERSION: 6.11.0
       CBMC_SHA256: b3721aa541038384d7801ea3aeabbcddc3e8845ac8f1cbff637cf8dec7481ac8
+      # The weekly run checks a lookup with each bit of an IPv6 address. The
+      # other runs use 32 bits, which needs much less time.
+      LOOKUP_WINDOW_BITS: ${{ github.event_name == 'schedule' && '128' || '32' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
