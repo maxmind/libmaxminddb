@@ -9,6 +9,7 @@ set(TEST_TARGET_NAMES
   bad_pointers_t
   bad_search_tree_t
   basic_lookup_t
+  conformance_lookup_t
   data_entry_list_t
   data-pool-t
   data_types_t

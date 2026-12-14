@@ -57,6 +57,10 @@ char *bad_database_path(const char *filename) {
     return maxmind_db_path("bad-data/libmaxminddb", filename);
 }
 
+char *conformance_lookup_path(const char *filename) {
+    return maxmind_db_path("conformance/lookup", filename);
+}
+
 // Returns the path of filename in the directory dir of the MaxMind-DB
 // submodule. The caller must free it.
 static char *maxmind_db_path(const char *dir, const char *filename) {

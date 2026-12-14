@@ -49,6 +49,7 @@ extern void for_all_record_sizes(const char *filename_fmt,
 extern void for_all_modes(void (*tests)(int mode, const char *description));
 extern char *test_database_path(const char *filename);
 extern char *bad_database_path(const char *filename);
+extern char *conformance_lookup_path(const char *filename);
 extern void bad_database_open_fails(const char *filename, int open_status);
 extern uint8_t *make_section(const char *section, size_t size);
 extern char *dup_entry_string_or_bail(MMDB_entry_data_s entry_data);
