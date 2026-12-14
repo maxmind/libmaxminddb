@@ -17,6 +17,8 @@
     #include <unistd.h>
 #endif
 
+static char *maxmind_db_path(const char *dir, const char *filename);
+
 void for_all_record_sizes(const char *filename_fmt,
                           void (*tests)(int record_size,
                                         const char *filename,
@@ -48,53 +50,38 @@ void for_all_modes(void (*tests)(int mode, const char *description)) {
 }
 
 char *test_database_path(const char *filename) {
-    char *test_db_dir;
-#ifdef _WIN32
-    test_db_dir = "../t/maxmind-db/test-data";
-#else
-    char cwd[500];
-    char *UNUSED(tmp) = getcwd(cwd, 500);
-
-    if (strcmp(basename(cwd), "t") == 0) {
-        test_db_dir = "./maxmind-db/test-data";
-    } else {
-        test_db_dir = "./t/maxmind-db/test-data";
-    }
-#endif
-
-    char *path = malloc(500);
-    assert(path != NULL);
-
-    snprintf(path, 500, "%s/%s", test_db_dir, filename);
-
-    return path;
+    return maxmind_db_path("test-data", filename);
 }
 
 char *bad_database_path(const char *filename) {
-    char *bad_db_dir;
+    return maxmind_db_path("bad-data/libmaxminddb", filename);
+}
+
+// Returns the path of filename in the directory dir of the MaxMind-DB
+// submodule. The caller must free it.
+static char *maxmind_db_path(const char *dir, const char *filename) {
+    char *maxmind_db_dir;
 #ifdef _WIN32
-    bad_db_dir = "../t/maxmind-db/bad-data/libmaxminddb";
+    maxmind_db_dir = "../t/maxmind-db";
 #else
     char cwd[500];
     char *UNUSED(tmp) = getcwd(cwd, 500);
 
     if (strcmp(basename(cwd), "t") == 0) {
-        bad_db_dir = "./maxmind-db/bad-data/libmaxminddb";
+        maxmind_db_dir = "./maxmind-db";
     } else {
-        bad_db_dir = "./t/maxmind-db/bad-data/libmaxminddb";
+        maxmind_db_dir = "./t/maxmind-db";
     }
 #endif
 
     char *path = malloc(500);
     assert(path != NULL);
 
-    snprintf(path, 500, "%s/%s", bad_db_dir, filename);
+    snprintf(path, 500, "%s/%s/%s", maxmind_db_dir, dir, filename);
 
     return path;
 }
 
-// Checks that MMDB_open() returns open_status, which is not MMDB_SUCCESS, for
-// a database in the bad-data directory.
 void bad_database_open_fails(const char *filename, int open_status) {
     char *db_file = bad_database_path(filename);
     MMDB_s mmdb;
