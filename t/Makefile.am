@@ -11,8 +11,8 @@ CFLAGS += -I$(top_srcdir)/src
 noinst_LTLIBRARIES = libmmdbtest.la
 libmmdbtest_la_SOURCES = maxminddb_test_helper.c maxminddb_test_helper.h
 
-EXTRA_DIST = compile_c++_t.pl decoder_limits_t.pl external_symbols_t.pl \
-	     mmdblookup_t.pl \
+EXTRA_DIST = canonical_text.h compile_c++_t.pl decoder_limits_t.pl \
+	     external_symbols_t.pl mmdblookup_t.pl \
 	     libtap/COPYING libtap/INSTALL libtap/Makefile libtap/README.md \
 	     libtap/tap.c libtap/tap.h maxmind-db
 
