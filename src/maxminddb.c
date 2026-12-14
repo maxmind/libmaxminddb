@@ -711,10 +711,6 @@ static int read_metadata(MMDB_s *mmdb) {
     if (status != MMDB_SUCCESS) {
         return status;
     }
-    if (!mmdb->metadata.build_epoch) {
-        DEBUG_MSG("could not find build_epoch value in metadata");
-        return MMDB_INVALID_METADATA_ERROR;
-    }
 
     status = populate_description_metadata(mmdb, &metadata_db, &metadata_start);
     if (status != MMDB_SUCCESS) {
@@ -927,6 +923,12 @@ static int populate_languages_metadata(MMDB_s *mmdb,
 
     const char *path[] = {"languages", NULL};
     int status = MMDB_aget_value(metadata_start, &entry_data, path);
+    if (status == MMDB_LOOKUP_PATH_DOES_NOT_MATCH_DATA_ERROR) {
+        // The key is optional. The database then has no languages.
+        mmdb->metadata.languages.count = 0;
+        mmdb->metadata.languages.names = NULL;
+        return MMDB_SUCCESS;
+    }
     if (status != MMDB_SUCCESS) {
         return status;
     }
@@ -993,6 +995,12 @@ static int populate_description_metadata(MMDB_s *mmdb,
 
     const char *path[] = {"description", NULL};
     int status = MMDB_aget_value(metadata_start, &entry_data, path);
+    if (status == MMDB_LOOKUP_PATH_DOES_NOT_MATCH_DATA_ERROR) {
+        // The key is optional. The database then has no descriptions.
+        mmdb->metadata.description.count = 0;
+        mmdb->metadata.description.descriptions = NULL;
+        return MMDB_SUCCESS;
+    }
     if (status != MMDB_SUCCESS) {
         return status;
     }

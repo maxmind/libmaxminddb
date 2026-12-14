@@ -423,6 +423,95 @@ static void test_empty_languages(void) {
     }
 }
 
+// The languages and description keys are optional.
+static void test_missing_optional_keys(void) {
+    const char db[] = DB_PREFIX
+        "\xE7" REQUIRED_KEYS_BEFORE_LANGUAGES REQUIRED_KEYS_AFTER_LANGUAGES;
+    char filename[4096];
+    write_temp_db(db, sizeof(db) - 1, filename, sizeof(filename));
+
+    MMDB_s mmdb;
+    int status = MMDB_open(filename, MMDB_MODE_MMAP, &mmdb);
+    cmp_ok(status,
+           "==",
+           MMDB_SUCCESS,
+           "MMDB_open opens a database without languages and description");
+    if (status == MMDB_SUCCESS) {
+        ok(mmdb.metadata.languages.count == 0, "the languages count is 0");
+        ok(mmdb.metadata.languages.names == NULL, "the languages are NULL");
+        ok(mmdb.metadata.description.count == 0, "the description count is 0");
+        ok(mmdb.metadata.description.descriptions == NULL,
+           "the descriptions are NULL");
+
+        MMDB_entry_data_list_s *list = NULL;
+        status = MMDB_get_metadata_as_entry_data_list(&mmdb, &list);
+        cmp_ok(status,
+               "==",
+               MMDB_SUCCESS,
+               "MMDB_get_metadata_as_entry_data_list reads the metadata");
+        if (status == MMDB_SUCCESS) {
+            cmp_ok(list->entry_data.data_size,
+                   "==",
+                   7,
+                   "the metadata map has the 7 required keys");
+        }
+        MMDB_free_entry_data_list(list);
+        MMDB_close(&mmdb);
+    }
+
+    if (remove(filename) != 0) {
+        BAIL_OUT("could not remove %s", filename);
+    }
+
+    TEST_OPEN(
+        DB_PREFIX
+        "\xE8" REQUIRED_KEYS_BEFORE_LANGUAGES REQUIRED_KEYS_AFTER_LANGUAGES
+        "\x4B"
+        "description"
+        "\xE0",
+        MMDB_SUCCESS,
+        "MMDB_open opens a database without languages");
+    TEST_OPEN(DB_PREFIX "\xE8" REQUIRED_KEYS_BEFORE_DESCRIPTION,
+              MMDB_SUCCESS,
+              "MMDB_open opens a database without description");
+}
+
+// A build_epoch of 0 has no payload bytes.
+static void test_zero_build_epoch(void) {
+    const char db[] = DB_PREFIX "\xE9" REQUIRED_KEYS_BEFORE_LANGUAGES "\x49"
+                                "languages"
+                                "\x00\x04"
+                                "\x5B"
+                                "binary_format_major_version"
+                                "\xA1\x02"
+                                "\x5B"
+                                "binary_format_minor_version"
+                                "\xA0"
+                                "\x4B"
+                                "build_epoch"
+                                "\x00\x02"
+                                "\x4B"
+                                "description"
+                                "\xE0";
+    char filename[4096];
+    write_temp_db(db, sizeof(db) - 1, filename, sizeof(filename));
+
+    MMDB_s mmdb;
+    int status = MMDB_open(filename, MMDB_MODE_MMAP, &mmdb);
+    cmp_ok(status,
+           "==",
+           MMDB_SUCCESS,
+           "MMDB_open opens a database with a build_epoch of 0");
+    if (status == MMDB_SUCCESS) {
+        ok(mmdb.metadata.build_epoch == 0, "the build_epoch is 0");
+        MMDB_close(&mmdb);
+    }
+
+    if (remove(filename) != 0) {
+        BAIL_OUT("could not remove %s", filename);
+    }
+}
+
 int main(void) {
     plan(NO_PLAN);
 
@@ -624,6 +713,8 @@ int main(void) {
     test_lookup_after_array_key();
     test_newer_major_version();
     test_empty_languages();
+    test_missing_optional_keys();
+    test_zero_build_epoch();
 
     done_testing();
 }

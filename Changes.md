@@ -1,5 +1,12 @@
 ## next release
 
+- `MMDB_open()` now opens a database whose metadata has no `languages` key or no
+  `description` key. The MaxMind DB specification says that these keys are
+  optional. For an absent key, the `count` is 0 and the `names` or
+  `descriptions` pointer is `NULL`, as for an empty value. Before, `MMDB_open()`
+  returned `MMDB_LOOKUP_PATH_DOES_NOT_MATCH_DATA_ERROR` for such a database.
+- `MMDB_open()` now opens a database with a `build_epoch` of 0. Before, it
+  returned `MMDB_INVALID_METADATA_ERROR`.
 - `MMDB_open()` now returns `MMDB_INVALID_METADATA_ERROR` if the top-level
   metadata map or the `description` map repeats a key. Before, top-level
   metadata lookups used only the first value of a repeated key, and the
