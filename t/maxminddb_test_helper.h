@@ -50,6 +50,7 @@ extern void for_all_modes(void (*tests)(int mode, const char *description));
 extern char *test_database_path(const char *filename);
 extern char *bad_database_path(const char *filename);
 extern char *conformance_lookup_path(const char *filename);
+extern char *conformance_decode_path(const char *filename);
 extern bool vector_string_field(const char *line,
                                 const char *key,
                                 char *value,

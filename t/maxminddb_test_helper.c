@@ -62,6 +62,10 @@ char *conformance_lookup_path(const char *filename) {
     return maxmind_db_path("conformance/lookup", filename);
 }
 
+char *conformance_decode_path(const char *filename) {
+    return maxmind_db_path("conformance/decode", filename);
+}
+
 bool vector_string_field(const char *line,
                          const char *key,
                          char *value,

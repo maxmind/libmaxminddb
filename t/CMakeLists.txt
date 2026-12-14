@@ -36,6 +36,7 @@ if(UNIX)  # or if (NOT WIN32)
   list(APPEND TEST_TARGET_NAMES
     bad_databases_t
     bad_epoch_t
+    conformance_decode_t
     bad_indent_t
     duplicate_metadata_key_t
     empty_container_metadata_t
