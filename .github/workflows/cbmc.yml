@@ -1,0 +1,23 @@
+name: Run CBMC
+on:
+  push:
+  pull_request:
+permissions: {}
+jobs:
+  cbmc:
+    name: CBMC harnesses
+    runs-on: ubuntu-24.04
+    env:
+      CBMC_VERSION: 6.11.0
+      CBMC_SHA256: b3721aa541038384d7801ea3aeabbcddc3e8845ac8f1cbff637cf8dec7481ac8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install CBMC
+        run: |
+          curl --fail --location --output cbmc.deb \
+            "https://github.com/diffblue/cbmc/releases/download/cbmc-${CBMC_VERSION}/ubuntu-24.04-cbmc-${CBMC_VERSION}-Linux.deb"
+          echo "${CBMC_SHA256}  cbmc.deb" | sha256sum --check
+          sudo apt-get install --yes ./cbmc.deb
+      - run: ./cbmc/run.sh
